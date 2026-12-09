@@ -276,7 +276,7 @@ do = "logoff"
 
   {!line}{~─}{!}  
 
-    {!key}A R L T G{!}  {!dim}выбор{!}{#if item.M}   {!key}M{!}  {!dim}дальше{!}{/if}
+    {!key}A R L T G{!}  {!dim}выбор{!}{#if item.M}   {!key}M{!}  {!dim}подробнее{!}{/if}
 
 ```
 

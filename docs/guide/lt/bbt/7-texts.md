@@ -270,7 +270,7 @@ do = "back"
 
   {!line}{~─} {!dim}{file.page}/{file.pages}{!line} {~─}{!}  
 
-    {#if item.SPACE}{!key}Space{!}  {!dim}toliau{!}   {/if}{#if item.B}{!key}B{!}  {!dim}ankst.{!}   {/if}{!key}Esc{!}  {!dim}sąrašas{!}
+    {#if item.SPACE}{!key}Space{!}  {!dim}toliau{!}   {/if}{#if item.B}{!key}B{!}  {!dim}ankst.{!}   {/if}{!key}Esc{!}  {!dim}atgal{!}
 
 ```
 
@@ -299,7 +299,7 @@ Ekranas su `lamp.md`, 1 puslapis:
 
   ─────────────────────────────────── 1/3 ────────────────────────────────────
 
-    Space  toliau   Esc  sąrašas
+    Space  toliau   Esc  atgal
 
 ```
 
@@ -487,7 +487,7 @@ Ekranas su `rules.txt`:
 
   ─────────────────────────────────── 1/1 ────────────────────────────────────
 
-    Esc  sąrašas
+    Esc  atgal
 
 ```
 
@@ -556,7 +556,7 @@ Du tekstai yra paprasti tekstai be nuorodos:
 
 `examples/lamp/lt/content/daily/window.txt`:
 ```
-Lempa lange sako viena: kažkas yra namie, ir durys atviros.
+Lempa lange sako: kažkas yra namie, ir durys atviros.
 ```
 
 `examples/lamp/lt/content/daily/morning.txt`:
@@ -601,13 +601,13 @@ key = "A"
   ne fragmente ir ne `{#if}` viduje.
 - `rows` yra `{>pick}` eilučių skaičius: nuo 1 iki 100. Po trumpo teksto eina tuščios eilutės,
   todėl ekranas nejuda. Tekstas, kuris netelpa į `rows` esant mažiausiam pločiui, yra klaida.
-  Čia kiekvienas tekstas užima vieną senosios eilutės eilutę.
+  Čia kiekvienas tekstas užima vieną eilutę, kaip ir senoji eilutė.
 - `margin` veikia kaip failo ekrano `margin`.
 - `{pick.link}` lauke `args` perduoda nuorodą punkto ekranui.
   Punktas veikia tik tada, kai tekstas turi nuorodą. Todėl `M` matoma tik su tekstu, kuris turi nuorodą.
 - Laukas `{pick.title}` duoda teksto pavadinimą, kaip `file.title`. `{pick.link}` duoda nuorodą.
 
-`velourbbs preview` laikrodis stovi, todėl jis visada rodo tą patį tekstą. Ekrano `main` apačia:
+Komandos `velourbbs preview` laikrodis stovi vietoje, todėl ji visada rodo tą patį tekstą. Ekrano `main` apačia:
 
 ```text
          G   Iki pasimatymo .................................... lempa palauks
@@ -620,6 +620,7 @@ key = "A"
     A R T G  pasirinkti   M  daugiau
 ```
 
+Tekstas rodomas stiliumi `normal`, „daug ryškesnę“ – stiliumi `md_strong`.
 `M` atidaro `lamp.md` ekrane `reader`. Telnet kliente tekstas keičiasi kiekvieną dieną.
 
 Visos taisyklės: [text-pick](../../../specs/text-pick.md).
@@ -753,6 +754,6 @@ page 1 80x24 fill spaces
 - `velourbbs check` nieko neišveda.
 - `velourbbs preview main --keys M` rodo `main` su dienos tekstu, tada `lamp.md` ekrane `reader`.
 - `velourbbs preview reader --set arg.file=lamp.md` išveda tris puslapius. 1 puslapis yra ekranas aukščiau, su `1/3` apatinėje linijoje.
-- `velourbbs preview reader --set arg.file=lamp.md --keys SPACE,SPACE` išveda 3 puslapį. Jo klavišų eilutė yra `B  ankst.   Esc  sąrašas`.
+- `velourbbs preview reader --set arg.file=lamp.md --keys SPACE,SPACE` išveda 3 puslapį. Jo klavišų eilutė yra `B  ankst.   Esc  atgal`.
 - Telnet kliente `R` rodo sąrašą, `1` rodo tekstą, `Space` ir `B` verčia puslapius,
   `Esc` grąžina į sąrašą.

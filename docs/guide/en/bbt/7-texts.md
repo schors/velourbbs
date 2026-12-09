@@ -270,7 +270,7 @@ do = "back"
 
   {!line}{~─} {!dim}{file.page}/{file.pages}{!line} {~─}{!}  
 
-    {#if item.SPACE}{!key}Space{!}  {!dim}next{!}   {/if}{#if item.B}{!key}B{!}  {!dim}prev{!}   {/if}{!key}Esc{!}  {!dim}list{!}
+    {#if item.SPACE}{!key}Space{!}  {!dim}next{!}   {/if}{#if item.B}{!key}B{!}  {!dim}prev{!}   {/if}{!key}Esc{!}  {!dim}back{!}
 
 ```
 
@@ -299,7 +299,7 @@ The screen with `lamp.md`, page 1:
 
   ─────────────────────────────────── 1/3 ────────────────────────────────────
 
-    Space  next   Esc  list
+    Space  next   Esc  back
 
 ```
 
@@ -487,7 +487,7 @@ The screen with `rules.txt`:
 
   ─────────────────────────────────── 1/1 ────────────────────────────────────
 
-    Esc  list
+    Esc  back
 
 ```
 
@@ -620,6 +620,7 @@ Put `{>pick}` in place of the line "The light stays on till morning.", and add `
     A R T G  choose   M  read more
 ```
 
+The text is in `normal`, "much brighter" in `md_strong`.
 `M` opens `lamp.md` in `reader`. In the telnet client, the text changes each day.
 
 Full rules: [text-pick](../../../specs/text-pick.md).
@@ -753,6 +754,6 @@ page 1 80x24 fill spaces
 - `velourbbs check` gives no output.
 - `velourbbs preview main --keys M` shows `main` with the text of the day, then `lamp.md` in `reader`.
 - `velourbbs preview reader --set arg.file=lamp.md` gives three pages. Page 1 is the screen above, with `1/3` on the lower line.
-- `velourbbs preview reader --set arg.file=lamp.md --keys SPACE,SPACE` gives page 3. Its key row is `B  prev   Esc  list`.
+- `velourbbs preview reader --set arg.file=lamp.md --keys SPACE,SPACE` gives page 3. Its key row is `B  prev   Esc  back`.
 - In the telnet client, `R` shows the list, `1` shows the text, `Space` and `B` turn the pages,
   `Esc` goes back to the list.
