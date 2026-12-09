@@ -79,6 +79,9 @@ func TestStation(t *testing.T) {
 			if strings.HasSuffix(screen, "-read") {
 				args = append(args, "--set", "arg.file=guide/setup/README.md", "--set", "arg.title=Fixture guide")
 			}
+			if strings.HasSuffix(screen, "-inside-read") {
+				args = append(args, "--set", "arg.from=inside")
+			}
 			status := run(args, t.TempDir(), fsys, &out, &errOut)
 			if errOut.Len() != 0 || status != 0 {
 				t.Errorf("%s %s: stderr %q, status %d", screen, size, errOut.String(), status)
@@ -103,6 +106,17 @@ func TestStation(t *testing.T) {
 			t.Errorf("ru-docs-sweep %s: stderr %q, status %d", size, errOut.String(), status)
 		}
 		golden(t, filepath.Join("testdata", "station", "ru-docs-sweep-"+size+"-256.dump"), out.String())
+		// The note of the day of the menu: Enter opens its text, and Esc of the text goes back to the menu.
+		for _, lang := range stationLangs {
+			out.Reset()
+			errOut.Reset()
+			args = []string{"preview", "menu", "--size", size, "--set", "term.colors=256", "--set", "session.lang=" + lang,
+				"--keys", "ENTER,ESC"}
+			if status := run(args, t.TempDir(), fsys, &out, &errOut); errOut.Len() != 0 || status != 0 {
+				t.Errorf("%s-menu-note %s: stderr %q, status %d", lang, size, errOut.String(), status)
+			}
+			golden(t, filepath.Join("testdata", "station", lang+"-menu-note-"+size+"-256.dump"), out.String())
+		}
 		// The fields of about that change while the page is shown tick with the clock.
 		for _, lang := range stationLangs {
 			out.Reset()
@@ -220,6 +234,10 @@ func TestStationTitles(t *testing.T) {
 		"lt/docs.bbt":   {"Velour"},
 		"lt/setup.bbt":  {"Įdiegimo vadovas"},
 		"lt/bbt.bbt":    {"BBT vadovas"},
+		// The note of the day gives the title of its text (home-bbs, section 3): TestStationNotes.
+		"en/menu.bbt":   {"{pick.title}"},
+		"ru/menu.bbt":   {"{pick.title}"},
+		"lt/menu.bbt":   {"{pick.title}"},
 		"lt/inside.bbt": {"Go ir bibliotekos", "Prisijungimas", "Telnet", "Terminalo atpažinimas", "Išvestis ir įvestis", "Ekranai", "Tekstai ir menas", "Duomenys", "Išleidimas", "Procesas"},
 	}
 	// The fragments have no front matter, so the test reads only the screens of a language.
@@ -249,6 +267,37 @@ func TestStationTitles(t *testing.T) {
 		for i, title := range titles {
 			if title != w[i] {
 				t.Errorf("%s: title %q, want %q", file, title, w[i])
+			}
+		}
+	}
+}
+
+// insideItem is the args of an item of inside: the file and the title of a text of Development.
+var insideItem = regexp.MustCompile(`args = \{ file = "(inside/[a-z]+\.md)", title = "([^"]*)"`)
+
+// noteKeys is the keys title and link of the front matter of a note of the day.
+var noteKeys = regexp.MustCompile(`(?m)^title = "([^"]*)"\nlink = "([^"]*)"$`)
+
+// TestStationNotes checks the notes of the day of each language (home-bbs, section 3):
+// each note links a text of Development and has the title of that text in inside.
+func TestStationNotes(t *testing.T) {
+	for _, lang := range stationLangs {
+		titles := map[string]string{}
+		for _, m := range insideItem.FindAllStringSubmatch(frontMatter(t, filepath.Join("..", "..", "station", "screens", lang, "inside.bbt")), -1) {
+			titles[m[1]] = m[2]
+		}
+		notes, err := filepath.Glob(filepath.Join("..", "..", "station", "content", lang, "daily", "*.md"))
+		if err != nil || len(notes) == 0 {
+			t.Fatalf("%s: no notes: %v", lang, err)
+		}
+		for _, note := range notes {
+			m := noteKeys.FindStringSubmatch(frontMatter(t, note))
+			if m == nil {
+				t.Errorf("%s: no title and link", note)
+				continue
+			}
+			if want, ok := titles[m[2]]; !ok || m[1] != want {
+				t.Errorf("%s: title %q, link %q; want the link of a text of inside and its title %q", note, m[1], m[2], want)
 			}
 		}
 	}

@@ -46,6 +46,9 @@ A file screen can show a part of a source file and line numbers.
 A list screen shows the files of a directory in pages: the title and the reading time of each file.
 Velour reads the directory at the start.
 
+A screen can show one text of a directory: a quote or a short note with a link to an article.
+The text changes at each show, each hour, each day or each week. A menu item opens the article of the text.
+
 ## Art
 
 `velourbbs art import` converts ANSI art from Moebius, icy_draw and PabloDraw to the Velour format.

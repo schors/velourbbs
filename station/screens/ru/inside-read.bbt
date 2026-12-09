@@ -39,7 +39,7 @@ do = "back"
 
 {>file}
 {>_foot-file}
-  {#if item.B}{!hi}B{!} {!ctl}Назад{!}    {/if}{#if item.SPACE}{!hi}Пробел{!} {!ctl}Дальше{!}{#else}             {/if}{#if not item.B}           {/if}{~}{!hi}Esc{!} {!ctl}К списку{!}    {!dim}{clock}{!}  
+  {#if item.B}{!hi}B{!} {!ctl}Назад{!}    {/if}{#if item.SPACE}{!hi}Пробел{!} {!ctl}Дальше{!}{#else}             {/if}{#if not item.B}           {/if}{~}{!hi}Esc{!} {!ctl}{#if arg.from == "menu"}К разделам{#else}К списку{/if}{!}    {!dim}{clock}{!}  
 
 {#if term.rows >= 25}
 

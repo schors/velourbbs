@@ -39,7 +39,7 @@ do = "back"
 
 {>file}
 {>_foot-file}
-  {#if item.B}{!hi}B{!} {!ctl}Atgal{!}    {/if}{#if item.SPACE}{!hi}Tarpas{!} {!ctl}Toliau{!}{#else}             {/if}{#if not item.B}           {/if}{~}{!hi}Esc{!} {!ctl}Į sąrašą{!}    {!dim}{clock}{!}  
+  {#if item.B}{!hi}B{!} {!ctl}Atgal{!}    {/if}{#if item.SPACE}{!hi}Tarpas{!} {!ctl}Toliau{!}{#else}             {/if}{#if not item.B}           {/if}{~}{!hi}Esc{!} {!ctl}{#if arg.from == "menu"}Į skyrius{#else}Į sąrašą{/if}{!}    {!dim}{clock}{!}  
 
 {#if term.rows >= 25}
 
