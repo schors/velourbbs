@@ -5,7 +5,7 @@ import "time"
 // EffectKind is the key do of an effect (live-screen, section 6.1).
 type EffectKind uint8
 
-// The effects of live-screen, sections 6.4–6.9.
+// The effects of live-screen, sections 6.4–6.10.
 const (
 	Twinkle EffectKind = iota + 1
 	Sparkle
@@ -13,6 +13,7 @@ const (
 	Glint
 	Sweep
 	Lightning
+	Flare
 )
 
 // Point is a cell [col, row] of a place, from 1. A negative coordinate counts from the end

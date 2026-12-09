@@ -9,7 +9,7 @@ and [telnet-term](telnet-term.md).
 
 A screen lives while it waits for a key, with no script.
 A live field ticks in its place. Effects animate places of the page: twinkling stars, stars that appear
-and go, flickering candles, glints, a sweep along a row and lightning.
+and go, flickering candles, glints, a sweep along a row, lightning and stars that flare.
 
 ## 2. Concepts
 
@@ -112,7 +112,7 @@ layout = '"' { any character except '"' and '}' } '"'
 - Directly after the show, the host makes a frame at the show time: it sends the layer of the time 0.
   A cell dump of the show in `velourbbs preview` is the base (section 7).
 - The host makes a frame at each tick and at each time when the layer changes: the start of an event
-  of an effect, each 50 ms while an event of a `glint` or a `sweep` runs, the start and the end
+  of an effect, each 50 ms while an event of a `glint`, a `sweep` or a `flare` runs, the start and the end
   of each flash of a `lightning`, and the end of an event (section 6).
 - Two frames are at least 50 ms apart. A frame that comes earlier waits until 50 ms after the frame before.
   The update of a cursor move (section 4) is not a frame: it answers a key at once.
@@ -159,16 +159,16 @@ Each effect has these keys:
 
 | Key | Type | Default | Range |
 |---|---|---|---|
-| `do` | string | Required. | `twinkle`, `sparkle`, `candle`, `glint`, `sweep` or `lightning`. |
+| `do` | string | Required. | `twinkle`, `sparkle`, `candle`, `glint`, `sweep`, `lightning` or `flare`. |
 | `in` | string | None: the page. | The name of an art insert, `<name>.ans`, or of a fragment, `_<name>` (section 6.2). |
 | `at` | array | None: the whole art, the fragment rows or the grid. | A point, a rectangle or an array of points (section 6.2). |
 | `delay` | number, seconds | `0` | 0–3600. |
 | `delay_spread` | number, seconds | `0` | 0 or more. |
-| `every` | number, seconds | Of the effect (sections 6.4–6.9). | 0.05–3600. |
+| `every` | number, seconds | Of the effect (sections 6.4–6.10). | 0.05–3600. |
 | `spread` | number, seconds | Half of `every`, except `sweep`. | 0 or more. |
 | `times` | integer | None: no end. | 1–10000. |
 
-The tables of sections 6.4–6.9 give the other keys of each effect.
+The tables of sections 6.4–6.10 give the other keys of each effect.
 
 - A "grapheme string" (`chars`) has 1–32 graphemes of width 1 and no control character.
 - A "colour value" (`colors`, `peak`) is a value of a theme style ([screens-toml](screens-toml.md), section 3.2):
@@ -186,7 +186,8 @@ The tables of sections 6.4–6.9 give the other keys of each effect.
 - `chars` of a `lightning` with `shape = "square"`.
 - An `at` that is not a point, a rectangle or an array of 1–64 points; a coordinate 0;
   a width or a height less than 1. The coordinates are integers.
-- `at` of the kind that the effect does not take (sections 6.4–6.9).
+- `at` of the kind that the effect does not take (sections 6.4–6.10).
+- A `flare` with no `twinkle` and no `sparkle` before it.
 - `in` with an art or a fragment that the screen and its fragments do not insert or include, in a screen set
   ([session-language](session-language.md), section 6).
 - With `in` of an art, a cell of the place that is not in the art grid, in a screen set.
@@ -455,6 +456,24 @@ The cells:
 
 - `╲`, `│`, `╱` and the graphemes of `square` are East Asian Ambiguous. The layout already uses 1 cell
   for them ([telnet-term](telnet-term.md), section 6). `chars = "\\|/"` gives ASCII for `slant`.
+
+### 6.10. `flare`
+
+A star of the screen becomes bright and fades.
+
+- The "stars" are the cells that show a star of a `twinkle` or a `sparkle` before the `flare`
+  in source order, at the start of the event. The cell after the effects before the `flare`
+  has the grapheme of the star: of a `twinkle` (section 6.4) or of an event of a `sparkle`
+  that shows (section 6.5). So a star under the grapheme of another effect is not a star.
+- The stars of the place that are not spaces can flare.
+- Each event takes one random cell of them and glints it with `peak` and `time` (section 6.7).
+
+| Key | Type | Default | Range |
+|---|---|---|---|
+| `at` | — | None: the effect takes no `at`. | — |
+| `peak` | string | `#ffffff` | A colour value. |
+| `time` | number, seconds | `0.6` | 0.05–10. |
+| `every` | number, seconds | `3` | Section 6.1. |
 
 ## 7. `velourbbs preview`
 

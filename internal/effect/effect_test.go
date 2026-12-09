@@ -3,6 +3,7 @@ package effect_test
 import (
 	"encoding/binary"
 	"fmt"
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -436,6 +437,61 @@ func TestSparkle(t *testing.T) {
 	}{{time.Second, 1}, {2 * time.Second, 2}, {3 * time.Second, 2}, {3500 * time.Millisecond, 1}, {4 * time.Second, 2}} {
 		if got := cells(s, p, tt.t); strings.Count(got, "*") != tt.n || strings.Contains(got, "0:0") {
 			t.Errorf("%v: got %q, want %d stars on empty cells", tt.t, got, tt.n)
+		}
+	}
+}
+
+// A flare glints only the stars of the twinkles and the sparkles before it that show at the start
+// of its event and are not spaces (live-screen, section 6.10).
+func TestFlare(t *testing.T) {
+	// The stars: the twinkle stars 0:0 and 0:2 (not the a at 0:1) and the sparkle star at 0:4.
+	files := map[string]string{"s.bbt": "+++\n[[effect]]\ndo = \"twinkle\"\nchars = \"*+\"\nat = [1, 1, 3, 1]\nevery = 100\n" +
+		"[[effect]]\ndo = \"sparkle\"\nchars = \"o\"\nat = [5, 1]\nevery = 100\ntime = 60\n" +
+		"[[effect]]\ndo = \"flare\"\ndelay = 1\nevery = 1\nspread = 0\ntime = 0.5\n+++\n*a*"}
+	s, p := page(t, files, 40, 24)
+	lit := map[string]bool{}
+	for k := 1; k <= 20; k++ {
+		for _, c := range strings.Split(cells(s, p, time.Duration(k)*time.Second), "; ") {
+			if strings.HasSuffix(c, " #ffffff/0") {
+				lit[strings.Fields(c)[0]] = true
+			}
+		}
+	}
+	if got := slices.Sorted(maps.Keys(lit)); !slices.Equal(got, []string{"0:0", "0:2", "0:4"}) {
+		t.Errorf("flared cells %v, want [0:0 0:2 0:4]", got)
+	}
+	// The sparkle star shows from 5 s, and the twinkle after the flare does not count:
+	// the flare at 1 s finds no star. The flare at 5 s finds the sparkle star.
+	files["s.bbt"] = "+++\n[[effect]]\ndo = \"sparkle\"\nchars = \"o\"\nat = [5, 1]\ndelay = 5\nevery = 100\ntime = 60\n" +
+		"[[effect]]\ndo = \"flare\"\ndelay = 1\nevery = 4\nspread = 0\ntime = 0.5\n" +
+		"[[effect]]\ndo = \"twinkle\"\nchars = \"*+\"\nat = [1, 1]\nevery = 100\ndelay = 100\n+++\n*a*"
+	s, p = page(t, files, 40, 24)
+	for _, tt := range []struct {
+		t    time.Duration
+		want string
+	}{
+		{time.Second, "0:0 * 7/0"},
+		{5 * time.Second, "0:4 o 7/0; 0:4 o #ffffff/0; 0:0 * 7/0"},
+	} {
+		if got := cells(s, p, tt.t); got != tt.want {
+			t.Errorf("%v: got %q, want %q", tt.t, got, tt.want)
+		}
+	}
+}
+
+// A star under the grapheme of another effect before the flare is not a star: the flare finds no star
+// and takes no random value, so the sparkle after it takes the same cells (live-screen, sections 6.3 and 6.10).
+func TestFlareCovered(t *testing.T) {
+	front := "+++\n[[effect]]\ndo = \"twinkle\"\nchars = \"*+\"\nat = [1, 1]\nevery = 100\n" +
+		"[[effect]]\ndo = \"candle\"\nchars = \"^\"\ncolors = [\"11\"]\nat = [1, 1]\nevery = 100\n"
+	sparkle := "[[effect]]\ndo = \"sparkle\"\nchars = \"o\"\nat = [3, 1, 30, 1]\ncount = 3\ntime = 0.5\n+++\n*"
+	flare := "[[effect]]\ndo = \"flare\"\nevery = 0.5\nspread = 0\n"
+	s, p := page(t, map[string]string{"s.bbt": front + flare + sparkle}, 40, 24)
+	without, pw := page(t, map[string]string{"s.bbt": front + sparkle}, 40, 24)
+	for _, at := range []time.Duration{0, time.Second, 3 * time.Second} {
+		got, want := cells(s, p, at), cells(without, pw, at)
+		if got != want || strings.Contains(got, "#ffffff") {
+			t.Errorf("%v: got %q, want %q", at, got, want)
 		}
 	}
 }

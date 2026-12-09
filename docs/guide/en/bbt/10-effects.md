@@ -17,7 +17,7 @@ at = [37, 3]
 chars = "*+·"
 ```
 
-- `do` names the effect: `twinkle`, `sparkle`, `candle`, `glint`, `sweep` or `lightning`.
+- `do` names the effect: `twinkle`, `sparkle`, `candle`, `glint`, `sweep`, `lightning` or `flare`.
 - `at` is the "place": the cells where the effect acts (below).
 - A screen has at most 16 effects. The effects apply in the order of the file:
   an effect acts on the cells after the effects above it.
@@ -148,7 +148,7 @@ Full rules: [live-screen](../../../specs/live-screen.md), section 6.5.
 
 ## The brightness
 
-`glint` and `sweep` make a cell bright and keep its character.
+`glint`, `sweep` and `flare` make a cell bright and keep its character.
 They move the colour of the character to the colour `peak` and back.
 The background stays.
 
@@ -253,6 +253,38 @@ every = 20
 ```
 
 Full rules: [live-screen](../../../specs/live-screen.md), section 6.9.
+
+## The effect `flare`
+
+A star of the screen becomes bright and fades.
+
+| Key | Default | Value |
+|---|---|---|
+| `peak` | `#ffffff` | As in `glint`. |
+| `time` | `0.6` | As in `glint`. |
+| `every` | `3` | |
+
+- At each time, one random star of the screen becomes bright. It fades in `time` seconds.
+- The stars are the stars of the effects `twinkle` and `sparkle` above the `flare` in the file.
+  A star counts only while it shows: a star under a flame or a bolt does not count.
+- A `flare` has no `at`: it acts on the whole page. With `in`, it acts only on the stars in that art or fragment.
+- Put the `flare` below the effects with stars. `velourbbs check` reports an error
+  for a `flare` with no `twinkle` and no `sparkle` above it.
+
+Example: small stars appear in the dark, and about each 4 seconds one of them becomes cream:
+
+```
+[[effect]]
+do = "sparkle"
+chars = ".·*"
+count = 3
+[[effect]]
+do = "flare"
+every = 4
+peak = "230"
+```
+
+Full rules: [live-screen](../../../specs/live-screen.md), section 6.10.
 
 ## The file
 

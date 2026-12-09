@@ -32,7 +32,7 @@ type runner struct {
 	drawn  map[int]mark    // the cells that the effect draws
 	order  []int           // the keys of drawn in the order of their first draw
 	star   map[int]string  // the grapheme of each star of a twinkle
-	runs   []*run          // the events of a glint or a sweep that run, in the order of their starts
+	runs   []*run          // the events of a glint, a sweep or a flare that run, in the order of their starts
 	shows  []*flash        // the events of a sparkle or a lightning that show, in the order of their starts
 	lit    map[int]float64 // the amount of the mix of each cell at the time of the layer
 	litOrd []int           // the keys of lit in the order of the runs and of their cells
@@ -77,7 +77,7 @@ func (f *flash) put(c int, m mark) {
 	f.marks[c] = m
 }
 
-// run is an event of a glint or a sweep that runs (live-screen, sections 6.7 and 6.8):
+// run is an event of a glint, a sweep or a flare that runs (live-screen, sections 6.7, 6.8 and 6.10):
 // its start and its end from the show, and its cells. left and stop are the columns
 // where the centre of the band of a sweep starts and stops.
 type run struct {
@@ -180,12 +180,12 @@ func (l *Layer) spread(s time.Duration) time.Duration {
 	return time.Duration(l.rng.Int64N(int64(2*s)+1)) - s
 }
 
-// step is the time between two frames while an event of a glint or a sweep runs (live-screen, section 5).
+// step is the time between two frames while an event of a glint, a sweep or a flare runs (live-screen, section 5).
 const step = 50 * time.Millisecond
 
 // Next gives the time from the show when the layer changes next, and false when it does not change:
 // the start of the next event, the end of an event, or step after the last Cells while an event
-// of a glint or a sweep runs (live-screen, section 5).
+// of a glint, a sweep or a flare runs (live-screen, section 5).
 func (l *Layer) Next() (time.Duration, bool) {
 	next, ok := time.Duration(0), false
 	at := func(d time.Duration) {
@@ -306,7 +306,7 @@ func (r *runner) shown(now time.Duration) []int {
 	return out
 }
 
-// event runs an event of the effect i in the place pl (sections 6.4–6.9).
+// event runs an event of the effect i in the place pl (sections 6.4–6.10).
 // A rectangle of a twinkle or a candle takes share of its cells, rounded, but at least 1.
 func (l *Layer) event(i int, pl *place, grid []screen.Row) {
 	r := l.fx[i]
@@ -316,6 +316,9 @@ func (l *Layer) event(i int, pl *place, grid []screen.Row) {
 		return
 	case screen.Glint:
 		l.glint(i, pl, grid)
+		return
+	case screen.Flare:
+		l.flare(i, pl, grid)
 		return
 	case screen.Sweep:
 		l.sweep(i, pl, grid)
@@ -655,6 +658,38 @@ func (l *Layer) glint(i int, pl *place, grid []screen.Row) {
 		c = cells[l.rng.IntN(len(cells))]
 	}
 	r.runs = append(r.runs, &run{start: pl.next, end: pl.next + r.e.Time, cells: []litCell{{c: c, glint: 0}}})
+}
+
+// flare starts a glint of the effect i on one random star of the place pl (section 6.10): a cell
+// that shows a star of a twinkle or a sparkle before the effect, in the order of the grid.
+func (l *Layer) flare(i int, pl *place, grid []screen.Row) {
+	stars := map[int]string{} // the grapheme of the star of each cell: a later star wins
+	for _, r := range l.fx[:i] {
+		switch r.e.Do {
+		case screen.Twinkle:
+			maps.Copy(stars, r.star)
+		case screen.Sparkle:
+			for _, f := range r.shows { // the event that started later wins
+				if f.start <= l.now {
+					for c, m := range f.marks {
+						stars[c] = m.g
+					}
+				}
+			}
+		}
+	}
+	var cells []int
+	for _, c := range pl.cells {
+		g, ok := stars[c]
+		if ok && g != " " && free(grid[c/l.cols], c%l.cols) && l.below(i, c, grid).Grapheme == g {
+			cells = append(cells, c)
+		}
+	}
+	if len(cells) == 0 {
+		return
+	}
+	c := cells[l.rng.IntN(len(cells))]
+	l.fx[i].runs = append(l.fx[i].runs, &run{start: pl.next, end: pl.next + l.fx[i].e.Time, cells: []litCell{{c: c, glint: 0}}})
 }
 
 // sweep starts a sweep of the effect i in the place pl (section 6.8). The centre of the band starts
