@@ -529,6 +529,76 @@ Failo sritis:
 
 Visos taisyklės: [file-view](../../../specs/file-view.md), 6 skyrius.
 
+## Dienos tekstas
+
+Ekranas gali rodyti vieną tekstą iš katalogo: citatą arba trumpą pastabą su nuoroda į straipsnį.
+Front matter raktas `pick` nurodo katalogą ir laiką, kada tekstas keičiasi:
+
+```
++++
+pick = { dir = "daily", every = "day", rows = 3, margin = [7, 2] }
+[[item]]
+key = "R"
+do = "gosub reader"
+args = { file = "{pick.link}" }
+[[item]]
+key = "ESC"
+do = "back"
++++
+{>_head}
+       {!title}Dienos tekstas{!}
+
+{>pick}
+
+    {#if item.R}{!key}R{!}  {!dim}daugiau{!}   {/if}{!key}Esc{!}  {!dim}atgal{!}
+```
+
+- `dir` yra katalogas `content` kataloge. Kiekvienas jame esantis turinio failas yra „tekstas“.
+- `every` yra `"show"` (naujas tekstas kiekvieną kartą, kai ekranas rodomas), `"hour"`, `"day"` arba `"week"`.
+  Su `"hour"`, `"day"` ir `"week"` visi naudotojai mato tą patį tekstą, kol baigiasi valanda, diena
+  arba savaitė. Savaitė prasideda pirmadienį. Laikrodis eina laiko juostoje `[screen] zone`.
+  Tekstai eina atsitiktine tvarka. Tekstas nesikartoja, kol neparodyti visi tekstai.
+- `{>pick}` yra teksto vieta. Tai vienintelis jo eilutės tekstas, ekrano kūne:
+  ne fragmente ir ne `{#if}` viduje.
+- `rows` yra `{>pick}` eilučių skaičius: nuo 1 iki 100. Po trumpo teksto eina tuščios eilutės,
+  todėl ekranas nejuda. Tekstas, kuris netelpa į `rows` esant mažiausiam pločiui, yra klaida.
+- `margin` veikia kaip failo ekrano `margin`.
+
+Tekstas gali būti Markdown failas, paprastas tekstas arba pirminis kodas. Front matter turi tik Markdown tekstas:
+jo raktas `link` yra straipsnis, kelias `content` kataloge.
+Pavyzdys: tekstas `content/daily/lamp.md`.
+
+```
++++
+link = "lamp.md"
++++
+Kodėl lempa dega visą naktį? **Perskaityk, kaip buvo uždegamos lempos.**
+```
+
+- `{pick.link}` lauke `args` perduoda nuorodą punkto ekranui.
+  Punktas veikia tik tada, kai tekstas turi nuorodą. Todėl `R` matoma tik su tekstu, kuris turi nuorodą.
+- Laukas `{pick.title}` duoda teksto pavadinimą, kaip `file.title`. `{pick.link}` duoda nuorodą.
+- Nuoroda į failą, kurio nėra, yra klaida.
+
+Ekranas su `lamp.md`:
+
+```text
+
+  ────────────────────────────────────────────────────────────────────────────
+
+       Lempa  ☼ BBS prie lempos šviesos
+
+       Dienos tekstas
+
+       Kodėl lempa dega visą naktį? Perskaityk, kaip buvo uždegamos lempos.
+
+
+
+    R  daugiau   Esc  atgal
+```
+
+Visos taisyklės: [text-pick](../../../specs/text-pick.md).
+
 ## BBS dviem kalbomis
 
 BBS gali rodyti savo ekranus ir tekstus daugiau nei viena kalba.

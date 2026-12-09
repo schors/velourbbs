@@ -103,6 +103,9 @@ func (c *Cond) FileField() string { return c.find(Ref.IsFile) }
 // ListField gives the path of the first list.* field in c, else "" (list-view, section 6).
 func (c *Cond) ListField() string { return c.find(Ref.IsList) }
 
+// PickField gives the path of the first pick.* field in c, else "" (text-pick, section 7).
+func (c *Cond) PickField() string { return c.find(func(r Ref) bool { return r.Pick() != "" }) }
+
 // Refs gives the fields of c.
 func (c *Cond) Refs() []Ref {
 	var refs []Ref

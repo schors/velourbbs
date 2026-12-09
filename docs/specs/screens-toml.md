@@ -37,7 +37,7 @@ The other specifications define the effect of a key and refer to this specificat
 | `fill` | string | `"none"` | The fill rows: [bbt-format](bbt-format.md), section 6.5. |
 | `gutter` | integer | `0` | The cells that the render width leaves on each side of the screen area: [bbt-format](bbt-format.md), section 6.1. |
 | `time` | string | `"2006-01-02 15:04:05"` | The layout of the Go package `time` for the field `bbs.time`: [session-fields](session-fields.md), section 3.5. |
-| `zone` | string | `"Local"` | The time zone of the field `bbs.time`: [session-fields](session-fields.md), section 3.5. |
+| `zone` | string | `"Local"` | The time zone of the field `bbs.time` ([session-fields](session-fields.md), section 3.5) and of the periods of a pick ([text-pick](text-pick.md), section 6). |
 | `theme` | string | `"dark"` | The theme choice at the start of a session: `dark`, `light` or `auto` (section 3.2). |
 | `lang` | string | `"en"` | The session language at the start of a session: [session-language](session-language.md), sections 2 and 5. |
 
@@ -143,7 +143,7 @@ with 16 colours, and `#004080/7 bold underline` in the light theme with 16 colou
 The front matter of a screen can have `[fields]` with the same rules ([bbt-format](bbt-format.md), section 3.2).
 
 - An alias matches `[a-z][a-z0-9_]*`. Each value is a string. The default `[fields]` is empty.
-- An alias cannot be `term`, `item`, `arg`, `file`, `meta`, `row`, `list`, `session`, `bbs`, `in`, `and`, `or` or `not`.
+- An alias cannot be `term`, `item`, `arg`, `file`, `meta`, `row`, `list`, `session`, `bbs`, `pick`, `in`, `and`, `or` or `not`.
   `in` is the value token of [bbt-format](bbt-format.md), section 8.5.
 - A field token with an alias is a field token with its path. So an alias to `arg.<name>`
   gives an argument of the screen ([bbt-format](bbt-format.md), section 8.5), an alias to a field

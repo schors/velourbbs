@@ -69,6 +69,7 @@ The front matter is TOML 1.1. An unknown key is an error.
 | `gutter` | integer | The cells that the render width leaves on each side of the screen area, from 0 to 100. Section 6.1. |
 | `file`, `lines`, `numbers`, `margin` | — | The file of a file screen: [file-view](file-view.md), section 3. |
 | `data`, `rows`, `select` | — | The list of a list screen: [list-view](list-view.md), section 3. |
+| `pick` | table | The text pick of the screen: [text-pick](text-pick.md), section 3. |
 | `[fields]` | table | The aliases of the screen, its fragments and its art. They have the rules of [screens-toml](screens-toml.md), section 3.3. Section 4.2. |
 | `[[effect]]` | — | The effects of the shown page: [live-screen](live-screen.md), section 6. |
 | `[[item]]` | array of tables | Menu items with `key`, `do` and the optional keys of section 8.2. Section 8. An array of inline tables is the same: `item = [{ key = "G", do = "logoff" }]`. |
@@ -113,6 +114,7 @@ In art, only [art-format](art-format.md), sections 4 and 5, defines the tokens.
 | `{~}` `{~<c>}` | Stretch token: free cells of the row. Section 6.6. A source line `{~}` is a spacer line. |
 | `{><name>.ans}` | Art insert of the art `<name>.ans`. Sections 3.4 and 6.2. |
 | `{>file}` | The file area of a file screen: [file-view](file-view.md), section 3.1. |
+| `{>pick}` | The pick area of a screen with `pick`: [text-pick](text-pick.md), section 5. |
 | `{#each}` `{/each}` | A list line of a list screen: [list-view](list-view.md), section 5. |
 | `{@<id>}` `{/@}` | Reserved for marks. An error in the MVP. |
 | `{<punctuation>...}` | Each other token that starts with ASCII punctuation is reserved for new tokens. An error. |
@@ -128,7 +130,7 @@ In art, only [art-format](art-format.md), sections 4 and 5, defines the tokens.
 - An include inserts the body lines of the fragment in place of its line.
 - The host finds the file of an include and of an art insert in the session language
   ([session-language](session-language.md), section 4).
-- An include of a name without `_`, except `{>file}`, is an error. A missing file is an error
+- An include of a name without `_`, except `{>file}` and `{>pick}`, is an error. A missing file is an error
   in each screen set that does not find it ([session-language](session-language.md), section 6).
 - Includes can nest. An include cycle is an error.
 - After an include, the style is the style before the include.
@@ -152,6 +154,7 @@ In art, only [art-format](art-format.md), sections 4 and 5, defines the tokens.
 | `file.*`, `meta.<key>` | — | The fields of a file screen: [file-view](file-view.md), section 3.4. |
 | `row.*`, `list.*` | — | The fields of a list screen: [list-view](list-view.md), section 6. |
 | `session.*`, `bbs.*` | — | The fields of the session and of the BBS: [session-fields](session-fields.md), section 2. |
+| `pick.*` | — | The fields of the shown text of a pick: [text-pick](text-pick.md), section 7. |
 
 - A path matches `[a-z][a-z0-9_]*(\.[A-Za-z0-9_]+)?`. A path without a dot is an alias.
   A field token with a path of the registry can have the live mark after the path
@@ -241,6 +244,7 @@ The body gives rows in source order:
 - An art insert gives the rows of the art. Each row starts at the left edge of the screen area.
   The host cuts the art at W. `velourbbs check` warns when the art is wider than `max`.
 - A cut of a row at W or at `term.cols` through a wide grapheme leaves a space in its style.
+- A pick area gives the rows of [text-pick](text-pick.md), section 5.
 - A spacer line gives the rows of section 6.6.
 - A source line with a stretch token that the render reaches gives one row (section 6.6),
   also with a block token.
@@ -435,6 +439,7 @@ are the same keys.
 | `ask_max` | integer | Optional. The most characters of the line of `ask` (section 8.6). |
 
 - An item is "enabled" when it has no `when` or its `when` is true.
+  An item with a value `{pick.<field>}` also needs a field that is not empty ([text-pick](text-pick.md), section 7).
   A disabled item counts as absent.
 - The `when` of the items and the `{#if}` of the body take their values at the same render
   (section 5). So the shown text and the enabled keys always agree.
@@ -483,7 +488,9 @@ without items, the items of `goodbye` and `shutdown`, and the start screen. It a
   - `{arg.<name>}`: the value of the argument `<name>` of the current screen;
   - `{in}`: the line of `ask` (section 8.6). It is valid only in an item with `ask`;
   - `{row.<field>}`: a field of the selected row. It is valid only in `select`
-    of a list screen ([list-view](list-view.md), section 8).
+    of a list screen ([list-view](list-view.md), section 8);
+  - `{pick.title}`, `{pick.link}`: a field of the shown text. It is valid only in an item
+    of a screen with `pick` ([text-pick](text-pick.md), section 7).
 - A literal cannot have a control character or `{`. Each other token is an error,
   also an alias and a field with a width.
 - The host puts the value into the argument as one string. It does not parse the value again.
@@ -504,13 +511,14 @@ Values at load:
   - `{arg.<name>}` gives each value of the argument `<name>` of its own screen.
     A cycle of screens gives no new values;
   - `{row.<field>}` gives the field of each row of each list of its screen;
+  - `{pick.<field>}` gives the field of each text of the pick of its screen, except an empty value;
   - `{in}` gives each line that the user can type: an "open" value.
 - The host loads the content files of `file` and the rows of `data` for each value at load
   ([file-view](file-view.md), section 3.1, [list-view](list-view.md), section 4).
   So an argument that a screen uses in `file` or in `data` cannot have an open value,
   and an argument that a screen uses in `data` cannot have a value of `{row.<field>}`.
   So the rows of a provider never depend on the rows of another provider.
-- The "origin" of a value is the literal, the `{row.<field>}` or the `{in}` that gives it,
+- The "origin" of a value is the literal, the `{row.<field>}`, the `{pick.<field>}` or the `{in}` that gives it,
   also through the `{arg.<name>}` of other screens.
 - An error of a value is an error at its origin: an open value or a `{row.<field>}` value
   that reaches `file` or `data` as above, and an error of the content file or of the provider rows

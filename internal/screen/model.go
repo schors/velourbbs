@@ -32,6 +32,8 @@ type Screen struct {
 	FileScreen *FileSpec
 	// List is the list of a list screen (list-view, section 3), else nil.
 	List *ListSpec
+	// Pick is the key pick and its texts (text-pick, section 3), else nil.
+	Pick *PickSpec
 	// Effects holds the [[effect]] tables of the front matter in source order (live-screen, section 6).
 	Effects []Effect
 	// Front is the root table of the front matter. It gives the positions of the errors
@@ -217,12 +219,18 @@ type Action struct {
 	ArgRefs map[string]string
 	// In holds the sorted names of the arguments with the value {in}; nil without such values.
 	In []string
+	// PickRefs holds the <field> of each value {pick.<field>} by argument name; nil without such values
+	// (text-pick, section 7).
+	PickRefs map[string]string
 }
 
 // Names gives the sorted names of the args of a.
 func (a Action) Names() []string {
 	names := slices.Collect(maps.Keys(a.Args))
 	for name := range a.ArgRefs {
+		names = append(names, name)
+	}
+	for name := range a.PickRefs {
 		names = append(names, name)
 	}
 	names = append(names, a.In...)
@@ -301,8 +309,8 @@ func (a Action) Target() string {
 // HasTarget reports whether o shows the screen of Action.Screen with Action.Args: Goto or Gosub.
 func (o Op) HasTarget() bool { return o == Goto || o == Gosub }
 
-// Seg is one segment of a body: Text, Field, SetStyle, Stretch, If, Include, ArtInsert, FileArea, ListLine,
-// Spacer or LineEnd.
+// Seg is one segment of a body: Text, Field, SetStyle, Stretch, If, Include, ArtInsert, FileArea, PickArea,
+// ListLine, Spacer or LineEnd.
 // Blocks can start and end inside a line, so If holds segments, not lines.
 type Seg interface{ seg() }
 

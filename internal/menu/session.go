@@ -98,7 +98,10 @@ type Session struct {
 	choice config.ThemeChoice // the theme choice of the session
 	lang   string             // the session language (session-language, section 5)
 	stack  []*frame           // the navigation stack (section 4.1)
-	rng    *rand.Rand         // the random source of the effects (live-screen, section 6.3)
+	rng    *rand.Rand         // the random source of the effects (live-screen, section 6.3) and of the picks
+	// picked holds the path of the last shown text of the pick of each screen name in the session
+	// (text-pick, section 6). The name stays after a change of the language.
+	picked map[string]string
 }
 
 // New makes a session on the terminal t with the model m. It starts at the screen start
@@ -113,9 +116,22 @@ func New(m *bbs.Model, t Terminal, start string, args map[string]string, choice 
 	}
 	return &Session{
 		m: m, t: t, ev: ev, values: values, choice: choice, lang: lang,
-		stack: []*frame{{name: start, args: args, page: 1}},
-		rng:   rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
+		stack:  []*frame{{name: start, args: args, page: 1}},
+		rng:    rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
+		picked: map[string]string{},
 	}
+}
+
+// pick gives the shown text of the screen s for a show now, else nil without pick (text-pick, section 6).
+func (ss *Session) pick(s *screen.Screen) *screen.Content {
+	p := s.Pick
+	if p == nil || len(p.Texts) == 0 { // a check with errors has no texts
+		return nil
+	}
+	last := slices.IndexFunc(p.Texts, func(t screen.PickText) bool { return t.Path == ss.picked[s.Name] })
+	i := choose(p, ss.t.Now().In(ss.m.Config.Zone), ss.rng, last)
+	ss.picked[s.Name] = p.Texts[i].Path
+	return p.Texts[i].Content
 }
 
 // Seed sets the seed of the random source of the effects (live-screen, section 6.3).
@@ -366,7 +382,7 @@ func (ss *Session) show(ctx context.Context, s *screen.Screen, args map[string]s
 		return nil, last, err
 	}
 	cfg := ss.m.Config
-	env, items := Enabled(s, screen.Env{Term: ss.t.Term(), Args: args, Session: ss.sessionValues()})
+	env, items := Enabled(s, screen.Env{Term: ss.t.Term(), Args: args, Pick: ss.pick(s), Session: ss.sessionValues()})
 	first := true
 	for p := range screen.Render(s, env, cfg.SessionTheme(ss.choice, env.Term), cfg.MoreText(ss.lang)) {
 		if !first {
@@ -403,7 +419,11 @@ func pages(cfg config.Config, s *screen.Screen, term screen.Term, args map[strin
 	theme := cfg.SessionTheme(cfg.ThemeChoice, term)
 	sv.Theme = string(cfg.ThemeChoice)
 	if s.FileScreen == nil && s.List == nil {
-		env, _ := Enabled(s, screen.Env{Term: term, Args: args, Session: sv})
+		var c *screen.Content
+		if p := s.Pick; p != nil && len(p.Texts) > 0 { // the seed of velourbbs preview (text-pick, section 8)
+			c = p.Texts[choose(p, sv.Clock.In(cfg.Zone), rand.New(rand.NewPCG(1, 2)), -1)].Content
+		}
+		env, _ := Enabled(s, screen.Env{Term: term, Args: args, Pick: c, Session: sv})
 		env.Layout = log
 		return screen.Render(s, env, theme, cfg.MoreText(sv.Lang))
 	}
@@ -556,10 +576,15 @@ func Enabled(s *screen.Screen, env screen.Env) (*screen.Env, map[string]screen.I
 	env.Items = map[string]bool{}
 	items := map[string]screen.Item{}
 	for _, it := range s.Items {
-		if it.When == nil || it.When.Eval(&env) {
-			items[it.Key] = it
-			env.Items[it.Key] = true
+		if it.When != nil && !it.When.Eval(&env) {
+			continue
 		}
+		var ok bool
+		if it.Do, ok = it.Do.Pick(env.Pick); !ok { // text-pick, section 7
+			continue
+		}
+		items[it.Key] = it
+		env.Items[it.Key] = true
 	}
 	return &env, items
 }

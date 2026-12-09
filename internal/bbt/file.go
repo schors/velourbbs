@@ -19,7 +19,7 @@ type file struct {
 }
 
 // node is a body part after the file pass: screen.Text, screen.SetStyle, screen.Stretch, field,
-// lineEnd, spacerLine, *ifNode, include, artInsert, fileArea or *eachNode. The file pass resolves the fields and
+// lineEnd, spacerLine, *ifNode, include, artInsert, fileArea, pickArea or *eachNode. The file pass resolves the fields and
 // the conditions with the aliases of the screen (section 4.2). The screen pass gives screen.Seg.
 type node any
 
@@ -31,6 +31,11 @@ type field struct {
 
 // fileArea is the file area {>file} of a file screen (file-view, section 3.1).
 type fileArea struct {
+	pos screen.Pos
+}
+
+// pickArea is the pick area {>pick} of a screen with pick (text-pick, section 5).
+type pickArea struct {
 	pos screen.Pos
 }
 
@@ -123,6 +128,7 @@ type scanner struct {
 	root     []node
 	open     []*ifNode
 	area     bool // the file has a {>file}
+	pick     bool // the file has a {>pick}
 	// each is the list line in progress, else nil. eachOpen is the open blocks at its start:
 	// the blocks of the row text must balance (list-view, section 5).
 	each     *eachNode
@@ -433,6 +439,9 @@ func (s *scanner) insert(pos screen.Pos, c string) node {
 	if name == "file" {
 		return s.fileArea(pos)
 	}
+	if name == "pick" {
+		return s.pickArea(pos)
+	}
 	if base, ok := strings.CutSuffix(name, ".ans"); ok && screen.IsName(base) {
 		return artInsert{pos: pos, file: name}
 	}
@@ -460,6 +469,23 @@ func (s *scanner) fileArea(pos screen.Pos) node {
 	default:
 		s.area = true
 		return fileArea{pos}
+	}
+	return nil
+}
+
+// pickArea gives the node of {>pick} (text-pick, section 5). The screen pass checks
+// that the screen has pick.
+func (s *scanner) pickArea(pos screen.Pos) node {
+	switch {
+	case s.fragment:
+		s.d.Errorf(pos.Line, pos.Col, "{>pick} in a fragment")
+	case len(s.open) > 0:
+		s.d.Errorf(pos.Line, pos.Col, "{>pick} in a block")
+	case s.pick:
+		s.d.Errorf(pos.Line, pos.Col, "second {>pick}")
+	default:
+		s.pick = true
+		return pickArea{pos}
 	}
 	return nil
 }

@@ -25,6 +25,8 @@ bbs.version      string   -   -      dev
 bbs.sessions     integer  -   -      1
 bbs.time         string   -   -      2006-01-02 15:04:05
 bbs.uptime       string   -   -      00:00:00
+pick.title       string   -   -
+pick.link        string   -   -
 arg.file         string   -   -      log/1-first-night.md
 row.num          integer  1   -      1
 row.path         string   20  files  log/1-first-night.md

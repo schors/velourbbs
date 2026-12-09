@@ -340,6 +340,8 @@ func (r *renderer) walk(segs []Seg, cur Style) Style {
 			r.art(seg) // the art does not change the style of the text (section 7.3)
 		case FileArea:
 			r.split, r.filePos = r.count, seg.Pos
+		case PickArea:
+			r.pick(seg)
 		case ListLine:
 			r.listLine(seg, cur)
 		case LineEnd:
@@ -673,6 +675,34 @@ func (r *renderer) art(a ArtInsert) {
 			cells = r.listRect(a.Art, i+1-ls.Row, cells)
 		}
 		r.addRow(cells)
+	}
+}
+
+// pick adds the rows of the pick area a: the layout of the shown text at W without the margin,
+// cut or filled with empty rows up to rows (text-pick, section 5). The margin cells are spaces
+// in normal. Without a shown text, the rows are empty.
+func (r *renderer) pick(a PickArea) {
+	p := a.Pick
+	if r.counting != nil {
+		r.countRows(p.Rows)
+		return
+	}
+	left := make([]Cell, p.Left)
+	for i := range left {
+		left[i] = Cell{Grapheme: " ", Style: r.normal}
+	}
+	n := 0
+	if c := r.env.Pick; c != nil {
+		for row := range ContentLayout(&FileSpec{Left: p.Left, Right: p.Right}, c, r.w, r.theme)(0) {
+			if n == p.Rows {
+				break
+			}
+			r.addRow(append(left[:len(left):len(left)], row.Cells...))
+			n++
+		}
+	}
+	for ; n < p.Rows; n++ {
+		r.addRow(nil)
 	}
 }
 

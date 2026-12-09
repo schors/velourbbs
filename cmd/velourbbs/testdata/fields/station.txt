@@ -25,6 +25,8 @@ bbs.version      string   -   -      dev
 bbs.sessions     integer  -   -      1
 bbs.time         string   -   -      2006-01-02 15:04:05
 bbs.uptime       string   -   -      00:00:00
+pick.title       string   -   -
+pick.link        string   -   -
 arg.file         string   -   -      guide/bbt/README.md
 arg.title        string   -   -      BBT guide
 row.num          integer  2   -      1
