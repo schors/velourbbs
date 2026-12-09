@@ -12,8 +12,8 @@ import (
 	"github.com/schors/velourbbs/internal/tomlcheck"
 )
 
-// Origin is the literal, the {row.<field>} or the {in} that gives the values of an argument,
-// or a value of velourbbs preview --set (bbt-format, section 8.5).
+// Origin is the literal, the {row.<field>}, the {pick.<field>} or the {in} that gives the values
+// of an argument, or a value of velourbbs preview --set (bbt-format, section 8.5, and text-pick, section 7).
 type Origin struct {
 	// File, Screen and Label are the screen file, the screen name and `item "<KEY>"` or `select`.
 	// At is the place of the item or of select. A value of --set has none of them.
@@ -21,6 +21,7 @@ type Origin struct {
 	At                  tomlcheck.Place
 	Arg                 string // the argument name in the args of the origin
 	Row                 string // the <field> of a {row.<field>} value, else ""
+	Pick                string // the <field> of a {pick.<field>} value, else ""
 	In                  bool   // a value {in}: an open value
 	Text                string // the value of a literal or of --set
 }
@@ -82,6 +83,11 @@ func Reach(sets Sets, langs []string, seeds Reached) Reached {
 					r.add(a.Screen, arg, o)
 				}
 				o.In = false
+				for _, arg := range slices.Sorted(maps.Keys(a.PickRefs)) {
+					o.Arg, o.Pick = arg, a.PickRefs[arg]
+					r.add(a.Screen, arg, o)
+				}
+				o.Pick = ""
 				for _, arg := range slices.Sorted(maps.Keys(rows)) {
 					o.Arg, o.Row = arg, rows[arg]
 					r.add(a.Screen, arg, o)
@@ -116,12 +122,16 @@ func Reach(sets Sets, langs []string, seeds Reached) Reached {
 // itemLabel gives the label of the item with the key k in the errors (menu-nav, section 6).
 func itemLabel(k string) string { return fmt.Sprintf("item %q", k) }
 
-// Texts gives the values of the origin o: the text of a literal or of --set, or the field of each row
-// of each list of the select of o in the sets of langs (list-view, section 8).
+// Texts gives the values of the origin o: the text of a literal or of --set, the field of each row
+// of each list of the select of o in the sets of langs (list-view, section 8), or the field of each text
+// of the pick of the screen of o in the sets of langs, except an empty value (text-pick, section 7).
 // An open value gives no text: the checks between the screens report it at file and data.
 func Texts(sets Sets, langs []string, o Origin) []string {
 	if o.In {
 		return nil
+	}
+	if o.Pick != "" {
+		return pickTexts(sets, langs, o)
 	}
 	if o.Row == "" {
 		return []string{o.Text}
@@ -137,6 +147,23 @@ func Texts(sets Sets, langs []string, o Origin) []string {
 				if v := screen.RowValue(row, i+1, o.Row); !slices.Contains(out, v) {
 					out = append(out, v)
 				}
+			}
+		}
+	}
+	return out
+}
+
+// pickTexts gives the values of the {pick.<field>} origin o (Texts).
+func pickTexts(sets Sets, langs []string, o Origin) []string {
+	var out []string
+	for _, lang := range langs {
+		s := sets[lang][o.Screen]
+		if s == nil || s.File != o.File || s.Pick == nil {
+			continue
+		}
+		for _, t := range s.Pick.Texts {
+			if v := screen.PickValue(t.Content, o.Pick); v != "" && !slices.Contains(out, v) {
+				out = append(out, v)
 			}
 		}
 	}

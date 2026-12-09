@@ -21,6 +21,7 @@ type front struct {
 	items   []screen.Item
 	file    *screen.FileSpec // the keys of a file screen, else nil (file-view, section 3)
 	list    *screen.ListSpec // the keys of a list screen, else nil (list-view, section 3)
+	pick    *screen.PickSpec // the key pick, else nil (text-pick, section 3)
 	effects []screen.Effect  // the [[effect]] tables (live-screen, section 6)
 }
 
@@ -39,7 +40,13 @@ type frontDoc struct {
 		From *string            `toml:"from"`
 		Args *map[string]string `toml:"args"`
 	} `toml:"data"`
-	Rows   *int64             `toml:"rows"`
+	Rows *int64 `toml:"rows"`
+	Pick *struct {
+		Dir    *string  `toml:"dir"`
+		Every  *string  `toml:"every"`
+		Rows   *int64   `toml:"rows"`
+		Margin *[]int64 `toml:"margin"`
+	} `toml:"pick"`
 	Fields *map[string]string `toml:"fields"`
 	Select *struct {
 		Do   *string            `toml:"do"`
@@ -87,6 +94,7 @@ func parseFront(d *screen.FileDiags, lines []string, fields screen.Fields, theme
 	}
 	fr.file = parseFileKeys(&doc, root, errorf)
 	fr.list = parseListKeys(&doc, root, langs, errorf)
+	fr.pick = parsePick(&doc, root, errorf)
 	fr.effects = parseEffects(doc.Effect, root, theme, errorf)
 	pages := doc.File != nil || doc.Data != nil // a page action is valid (file-view, section 3.3)
 	seen := map[string]bool{}
@@ -140,8 +148,16 @@ func parseFront(d *screen.FileDiags, lines []string, fields screen.Fields, theme
 					errorf(pos, "%s: args: %s: {in} is valid only in an item with ask", label, name)
 				case kind == "in":
 					item.Do.In = append(item.Do.In, name) // sorted: the names are in order
+				case kind == "pick" && doc.Pick == nil:
+					errorf(pos, "%s: args: %s: %q is valid only in a screen with pick", label, name, v)
+				case kind == "pick":
+					if item.Do.PickRefs == nil {
+						item.Do.PickRefs = map[string]string{}
+					}
+					item.Do.PickRefs[name] = ref
 				case kind != "arg":
-					errorf(pos, "%s: args: %s: invalid token %q, want a value, {arg.<name>} or {in}", label, name, v)
+					errorf(pos, "%s: args: %s: invalid token %q, want a value, {arg.<name>}, {in} or {pick.<field>}",
+						label, name, v)
 				default:
 					if item.Do.ArgRefs == nil {
 						item.Do.ArgRefs = map[string]string{}
@@ -160,6 +176,8 @@ func parseFront(d *screen.FileDiags, lines []string, fields screen.Fields, theme
 				errorf(when, "%s: when: field %q is valid only in a file screen", label, f)
 			} else if f := c.ListField(); f != "" && doc.Data == nil {
 				errorf(when, "%s: when: field %q is valid only in a list screen", label, f)
+			} else if f := c.PickField(); f != "" && doc.Pick == nil {
+				errorf(when, "%s: when: field %q is valid only in a screen with pick", label, f)
 			} else if r := rowField(c); r != "" {
 				errorf(when, "%s: when: field %q is valid only in a list line", label, r)
 			}
@@ -298,9 +316,9 @@ func rowField(c *screen.Cond) string {
 }
 
 // tokenValue reports whether the value v starts with "{": a token. For a value that is exactly
-// one token {arg.<name>} or {row.<name>}, kind is "arg" or "row" and name is the <name>.
-// For {in}, kind is "in" and name is "". Else both are ""
-// (bbt-format, section 8.5).
+// one token {arg.<name>}, {row.<name>} or {pick.<field>}, kind is "arg", "row" or "pick"
+// and name is the <name> or the <field>. For {in}, kind is "in" and name is "". Else both are ""
+// (bbt-format, section 8.5, and text-pick, section 7).
 func tokenValue(v string) (kind, name string, token bool) {
 	t, ok := strings.CutPrefix(v, "{")
 	if !ok {
@@ -318,7 +336,66 @@ func tokenValue(v string) (kind, name string, token bool) {
 			return k, n, true
 		}
 	}
+	if n, ok := strings.CutPrefix(t, "pick."); ok && slices.Contains(screen.PickFields, n) {
+		return "pick", n, true
+	}
 	return "", "", true
+}
+
+// The range of the key rows of pick (text-pick, section 3).
+const (
+	minPickRows = 1
+	maxPickRows = 100
+)
+
+// parsePick parses the key pick (text-pick, section 3). It gives nil without pick.
+// The loader reads the texts. root is the root table of the front matter.
+func parsePick(doc *frontDoc, root tomlcheck.Place, errorf errorFunc) *screen.PickSpec {
+	if doc.Pick == nil {
+		return nil
+	}
+	at := root.At("pick")
+	if doc.File != nil || doc.Data != nil {
+		errorf(at.Value(), "pick: a file screen or a list screen cannot have pick")
+	}
+	p := &screen.PickSpec{}
+	switch d := doc.Pick.Dir; {
+	case d == nil:
+		errorf(at.Value(), "pick: dir is missing")
+	case strings.HasPrefix(*d, "{"):
+		errorf(at.At("dir").Value(), "pick: dir: a token is not valid, want a content path")
+	default:
+		if err := content.CheckPath(*d); err != nil {
+			errorf(at.At("dir").Value(), "pick: dir: %v", err)
+		}
+		p.Dir = *d
+	}
+	if e := doc.Pick.Every; e == nil {
+		errorf(at.Value(), "pick: every is missing")
+	} else if v, ok := screen.ParseEvery(*e); !ok {
+		errorf(at.At("every").Value(), "pick: every: unknown value %q, want show, hour, day or week", *e)
+	} else {
+		p.Every = v
+	}
+	switch r := doc.Pick.Rows; {
+	case r == nil:
+		errorf(at.Value(), "pick: rows is missing")
+	case *r < minPickRows || *r > maxPickRows:
+		errorf(at.At("rows").Value(), "pick: rows: %d, must be from %d to %d", *r, minPickRows, maxPickRows)
+	default:
+		p.Rows = int(*r)
+	}
+	if m := doc.Pick.Margin; m != nil {
+		switch {
+		case len(*m) != 2:
+			errorf(at.At("margin").Value(), "pick: margin: must be an array of 2 integers")
+		case (*m)[0] < 0 || (*m)[1] < 0:
+			errorf(at.At("margin").Value(), "pick: margin: [%d, %d] has a value less than 0", (*m)[0], (*m)[1])
+		default:
+			p.Left, p.Right = int((*m)[0]), int((*m)[1])
+		}
+	}
+	return p
 }
 
 // The range of the key rows (list-view, section 3).

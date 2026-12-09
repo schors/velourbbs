@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/schors/velourbbs/internal/content"
 	"github.com/schors/velourbbs/internal/provider"
 	"github.com/schors/velourbbs/internal/screen"
 	"github.com/schors/velourbbs/internal/tomlcheck"
@@ -33,6 +34,7 @@ type unit struct {
 	over  bool
 	args  map[string]bool // the argument names of the screen (section 8.5)
 	area  bool            // the body has the file area
+	pick  bool            // the body has the pick area (text-pick, section 5)
 	each  bool            // the body has a list line (list-view, section 3)
 }
 
@@ -100,6 +102,7 @@ func (l *loader) screen(u *unit) {
 	u.s.Layout = u.fr.layout.Over(l.st.Layout)
 	u.s.FileScreen = u.fr.file
 	u.s.List = u.fr.list
+	u.s.Pick = u.fr.pick
 	u.s.Effects = u.fr.effects
 	u.s.Front = u.fr.at
 	u.s.Body = l.resolve(u, u.f.body, true)
@@ -130,6 +133,19 @@ func (l *loader) screen(u *unit) {
 			l.literalRows(u, ls)
 		}
 	}
+	if p := u.s.Pick; p != nil {
+		if !u.pick {
+			l.errorf(u, u.keyPos("pick"), false, "pick: the body has no {>pick}")
+		}
+		margin := screen.FileSpec{Left: p.Left, Right: p.Right}
+		err := margin.CheckMargin(u.s.Width.Min)
+		if err != nil {
+			l.errorf(u, filePos(u.f.name, u.s.Front.At("pick", "margin").Value()), false, "pick: %v", err)
+		}
+		if p.Dir != "" {
+			l.pickTexts(u, p, err == nil)
+		}
+	}
 	l.checkEffects(u)
 	u.s.Items = u.fr.items
 	for i, it := range u.s.Items {
@@ -149,6 +165,55 @@ func (l *loader) screen(u *unit) {
 	}
 	u.s.Args = slices.Sorted(maps.Keys(u.args))
 	u.done = !u.f.skip
+}
+
+// pickTexts reads the texts of the pick p of the screen u, the content file of each link,
+// and checks the rows of each text at the min width when fit is true: the margin leaves
+// an area width (text-pick, sections 4 and 5). An error has the position of the key pick.
+func (l *loader) pickTexts(u *unit, p *screen.PickSpec, fit bool) {
+	at := u.keyPos("pick")
+	files, _ := provider.Lookup("files")
+	rows, errs := files.Rows(l.fsys, l.lang, map[string]string{"dir": p.Dir}, l.content)
+	for _, err := range errs {
+		l.errorf(u, at, false, "pick: %v", err)
+	}
+	if len(errs) > 0 {
+		return
+	}
+	if len(rows) == 0 {
+		l.errorf(u, at, false, "pick: dir: directory %q has no texts", p.Dir)
+		return
+	}
+	for _, row := range rows {
+		path := row["path"].(string)
+		c, _ := l.content(path) // files.Rows loaded it without an error
+		if fit && pickRows(c, p, u.s.Width.Min) > p.Rows {
+			l.errorf(u, at, false, "pick: text %q gives more than %d rows at width %d", path, p.Rows, u.s.Width.Min)
+		}
+		if link := c.Meta["link"]; link != "" {
+			err := content.CheckPath(link)
+			if err == nil {
+				_, err = l.content(link)
+			}
+			if err != nil { // the text gives no value of {pick.link}: one error
+				l.errorf(u, at, false, "pick: text %q: link: %v", path, err)
+				continue
+			}
+		}
+		p.Texts = append(p.Texts, screen.PickText{Path: path, Content: c})
+	}
+}
+
+// pickRows counts the rows of the layout of the content c in the pick area of p
+// at the render width w, up to the key rows + 1.
+func pickRows(c *screen.Content, p *screen.PickSpec, w int) int {
+	n := 0
+	for range screen.ContentLayout(&screen.FileSpec{Left: p.Left, Right: p.Right}, c, w, nil)(0) {
+		if n++; n > p.Rows {
+			break
+		}
+	}
+	return n
 }
 
 // checkEffects checks the key in of each effect of the screen against its art inserts and fragment includes
@@ -279,6 +344,15 @@ func (l *loader) resolve(u *unit, nodes []node, top bool) []screen.Seg {
 			}
 			u.area = true
 			segs = append(segs, screen.FileArea{Pos: n.pos})
+		case pickArea:
+			u.at = n.pos
+			l.add(u, 1)
+			if u.s.Pick == nil {
+				l.errorf(u, n.pos, false, "{>pick} in a screen without pick")
+				continue
+			}
+			u.pick = true
+			segs = append(segs, screen.PickArea{Pick: u.s.Pick, Pos: n.pos})
 		case lineEnd:
 			if top {
 				u.at = n.pos
@@ -387,6 +461,8 @@ func (l *loader) checkField(u *unit, pos screen.Pos, r screen.Ref) bool {
 		msg = fmt.Sprintf("field %q is valid only in a file screen", r)
 	case r.IsList() && ls == nil:
 		msg = fmt.Sprintf("field %q is valid only in a list screen", r)
+	case r.Pick() != "" && u.s.Pick == nil:
+		msg = fmt.Sprintf("field %q is valid only in a screen with pick", r)
 	case r.Row() == screen.RowSelected && (ls == nil || ls.Select == nil):
 		msg = fmt.Sprintf("field %q is valid only in a screen with select", r)
 	case r.Row() != "" && ls != nil && ls.From != "":

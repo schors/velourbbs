@@ -1,0 +1,121 @@
+screen main
+page 1 40x10 fill none
+|Text of the day                         |
+|  One row.                              |
+|                                        |
+|  Third row: the text fills the area.   |
+|R Read: 3-full.md   N Next  D Day       |
+styles
+1: 1-15 15/0 bold, 16-40 7/0
+2: 1-40 7/0
+3: 1-40 7/0
+4: 1-40 7/0
+5: 1-1 14/0, 2-20 7/0, 21-21 14/0, 22-28 7/0, 29-29 14/0, 30-40 7/0
+key N
+screen main
+page 1 40x10 fill none
+|Text of the day                         |
+|  │ The lamp is the only one awake.     |
+|                                        |
+|                                        |
+|N Next  D Day                           |
+styles
+1: 1-15 15/0 bold, 16-40 7/0
+2: 1-2 7/0, 3-3 11/0, 4-4 7/0, 5-35 14/0, 36-40 7/0
+3: 1-40 7/0
+4: 1-40 7/0
+5: 1-1 14/0, 2-8 7/0, 9-9 14/0, 10-40 7/0
+key N
+screen main
+page 1 40x10 fill none
+|Text of the day                         |
+|  Why does the lamp burn all night?     |
+|  Read the story of the keeper and the  |
+|  long winter.                          |
+|R Read: The night lamp   N Next  D Day  |
+styles
+1: 1-15 15/0 bold, 16-40 7/0
+2: 1-40 7/0
+3: 1-2 7/0, 3-16 15/0 bold, 17-40 7/0
+4: 1-40 7/0
+5: 1-1 14/0, 2-25 7/0, 26-26 14/0, 27-33 7/0, 34-34 14/0, 35-40 7/0
+key R
+screen read
+page 1 40x10 fill none
+|The night lamp                          |
+|The lamp                                |
+|                                        |
+|It burns all night.                     |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+|                                        |
+styles
+1: 1-14 15/0 bold, 15-40 7/0
+2: 1-8 15/0 bold, 9-40 7/0
+3: 1-40 7/0
+4: 1-40 7/0
+5: 1-40 7/0
+6: 1-40 7/0
+7: 1-40 7/0
+8: 1-40 7/0
+9: 1-40 7/0
+10: 1-40 7/0
+key ESC
+screen main
+page 1 40x10 fill none
+|Text of the day                         |
+|  │ The lamp is the only one awake.     |
+|                                        |
+|                                        |
+|N Next  D Day                           |
+styles
+1: 1-15 15/0 bold, 16-40 7/0
+2: 1-2 7/0, 3-3 11/0, 4-4 7/0, 5-35 14/0, 36-40 7/0
+3: 1-40 7/0
+4: 1-40 7/0
+5: 1-1 14/0, 2-8 7/0, 9-9 14/0, 10-40 7/0
+key N
+screen main
+page 1 40x10 fill none
+|Text of the day                         |
+|  Why does the lamp burn all night?     |
+|  Read the story of the keeper and the  |
+|  long winter.                          |
+|R Read: The night lamp   N Next  D Day  |
+styles
+1: 1-15 15/0 bold, 16-40 7/0
+2: 1-40 7/0
+3: 1-2 7/0, 3-16 15/0 bold, 17-40 7/0
+4: 1-40 7/0
+5: 1-1 14/0, 2-25 7/0, 26-26 14/0, 27-33 7/0, 34-34 14/0, 35-40 7/0
+key D
+screen day
+page 1 40x10 fill none
+|3-full.md                               |
+|One row.                                |
+|                                        |
+|Third row: the text fills the area.     |
+|End                                     |
+styles
+1: 1-9 15/0 bold, 10-40 7/0
+2: 1-40 7/0
+3: 1-40 7/0
+4: 1-40 7/0
+5: 1-40 7/0
+key ESC
+screen main
+page 1 40x10 fill none
+|Text of the day                         |
+|  │ The lamp is the only one awake.     |
+|                                        |
+|                                        |
+|N Next  D Day                           |
+styles
+1: 1-15 15/0 bold, 16-40 7/0
+2: 1-2 7/0, 3-3 11/0, 4-4 7/0, 5-35 14/0, 36-40 7/0
+3: 1-40 7/0
+4: 1-40 7/0
+5: 1-1 14/0, 2-8 7/0, 9-9 14/0, 10-40 7/0

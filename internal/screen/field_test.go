@@ -303,7 +303,7 @@ func TestRegistry(t *testing.T) {
 		"term.background term.bg_color " +
 		"file.title file.page file.pages file.last file.section file.minutes " +
 		"list.page list.pages list.last list.empty " +
-		"session.ip session.theme session.lang session.online bbs.name bbs.version bbs.sessions bbs.time bbs.uptime"
+		"session.ip session.theme session.lang session.online bbs.name bbs.version bbs.sessions bbs.time bbs.uptime pick.title pick.link"
 	if got := strings.Join(paths, " "); got != want {
 		t.Errorf("Registry:\n%s\nwant\n%s", got, want)
 	}

@@ -529,6 +529,70 @@ The file area:
 
 Full rules: [file-view](../../../specs/file-view.md), section 6.
 
+## A text of the day
+
+A screen can show one text from a directory: a quote, or a short note with a link to an article.
+The key `pick` of the front matter gives the directory and the time when the text changes:
+
+```
++++
+pick = { dir = "daily", every = "day", rows = 3, margin = [7, 2] }
+[[item]]
+key = "R"
+do = "gosub reader"
+args = { file = "{pick.link}" }
+[[item]]
+key = "ESC"
+do = "back"
++++
+{>_head}
+       {!title}Text of the day{!}
+
+{>pick}
+
+    {#if item.R}{!key}R{!}  {!dim}read more{!}   {/if}{!key}Esc{!}  {!dim}back{!}
+```
+
+- `dir` is a directory in `content`. Each content file in it is a "text".
+- `every` is `"show"` (a new text at each show of the screen), `"hour"`, `"day"` or `"week"`.
+  With `"hour"`, `"day"` and `"week"`, all users see the same text until the hour, the day
+  or the week ends. A week starts on Monday. The clock is in the time zone `[screen] zone`.
+  The texts go in a random order. No text comes again before all texts show.
+- `{>pick}` is the place of the text. It is the only text of its line, in the body of the screen:
+  not in a fragment and not in `{#if}`.
+- `rows` is the rows of `{>pick}`: from 1 to 100. A short text gets empty rows after it,
+  so the screen does not move. A text that does not fit `rows` at the min width is an error.
+- `margin` is as `margin` of a file screen.
+
+A text is a Markdown file. The key `link` of its front matter is the article: a path in `content`.
+Example: the text `content/daily/lamp.md`.
+
+```
++++
+link = "lamp.md"
++++
+Why does a lamp burn all night? **Read how the lamps were lit.**
+```
+
+- `{pick.link}` in `args` gives the link to the screen of the item.
+  The item works only when the text has a link. So `R` shows only with a text that has a link.
+- The field `{pick.title}` gives the title of the text, as `file.title`. `{pick.link}` gives the link.
+- A link to a missing file is an error.
+
+The screen with `lamp.md`:
+
+```text
+       Text of the day
+
+       Why does a lamp burn all night? Read how the lamps were lit.
+
+
+
+    R  read more   Esc  back
+```
+
+Full rules: [text-pick](../../../specs/text-pick.md).
+
 ## A BBS in two languages
 
 A BBS can show its screens and texts in more than one language.

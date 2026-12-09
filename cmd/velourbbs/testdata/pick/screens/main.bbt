@@ -1,0 +1,19 @@
++++
+pick = { dir = "daily", every = "show", rows = 3, margin = [2, 1] }
+[[item]]
+key = "R"
+do = "gosub read"
+args = { file = "{pick.link}", title = "{pick.title}" }
+[[item]]
+key = "N"
+do = "goto main"
+[[item]]
+key = "D"
+do = "gosub day"
+[[item]]
+key = "G"
+do = "logoff"
++++
+{!title}Text of the day{!}
+{>pick}
+{#if item.R}{!key}R{!} Read: {pick.title}   {/if}{!key}N{!} Next  {!key}D{!} Day

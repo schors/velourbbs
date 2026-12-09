@@ -1,0 +1,12 @@
+page 1 80x24 fill none
+|3-full.md                                                                       |
+|One row.                                                                        |
+|                                                                                |
+|Third row: the text fills the area.                                             |
+|End                                                                             |
+styles
+1: 1-9 15/0 bold, 10-80 7/0
+2: 1-80 7/0
+3: 1-80 7/0
+4: 1-80 7/0
+5: 1-80 7/0

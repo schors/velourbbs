@@ -166,10 +166,11 @@ const (
 	refSession
 	refList
 	refRow
+	refPick
 )
 
 // Ref is a resolved field path: a term.* field, item.<KEY>, arg.<name>,
-// a file.* field, meta.<key>, a session.* or bbs.* field, a list.* field or row.<field>.
+// a file.* field, meta.<key>, a session.* or bbs.* field, a list.* field, row.<field> or a pick.* field.
 type Ref struct {
 	kind    refKind
 	term    termField
@@ -177,7 +178,7 @@ type Ref struct {
 	session sessionField
 	list    listField
 	// name is the <KEY> of item.<KEY> in upper case, the <name> of arg.<name>,
-	// the <key> of meta.<key> and the <field> of row.<field>.
+	// the <key> of meta.<key>, the <field> of row.<field> and of pick.<field>.
 	name string
 }
 
@@ -196,7 +197,7 @@ func (r Ref) Type() Type {
 		return listFields[r.list].typ
 	case refRow:
 		return rowTypes[r.name] // 0 for a field that no provider gives: the load reports it
-	case refArg, refMeta:
+	case refArg, refMeta, refPick:
 		return TypeString
 	}
 	return 0
@@ -221,6 +222,8 @@ func (r Ref) String() string {
 		return listFields[r.list].path
 	case refRow:
 		return "row." + r.name
+	case refPick:
+		return "pick." + r.name
 	}
 	return ""
 }
@@ -247,10 +250,18 @@ func (r Ref) Row() string {
 	return ""
 }
 
+// Pick gives the <field> of a pick.* field (text-pick, section 7), else "".
+func (r Ref) Pick() string {
+	if r.kind == refPick {
+		return r.name
+	}
+	return ""
+}
+
 func (r Ref) isItem() bool { return r.kind == refItem }
 
 // Registry gives each path of the registry of section 4.1 without <...>, in its order:
-// the term.*, file.*, list.*, session.* and bbs.* fields.
+// the term.*, file.*, list.*, session.*, bbs.* and pick.* fields.
 func Registry() []Ref {
 	var rs []Ref
 	for i := range termFields[1:] {
@@ -264,6 +275,9 @@ func Registry() []Ref {
 	}
 	for i := range sessionFields[1:] {
 		rs = append(rs, Ref{kind: refSession, session: sessionField(i + 1)})
+	}
+	for _, f := range PickFields {
+		rs = append(rs, Ref{kind: refPick, name: f})
 	}
 	return rs
 }
@@ -290,7 +304,7 @@ type Mark struct {
 }
 
 // reserved are the names that an alias cannot have (screens-toml, section 3.3).
-var reserved = []string{"term", "item", "arg", "file", "meta", "row", "list", "session", "bbs", "in", "and", "or", "not"}
+var reserved = []string{"term", "item", "arg", "file", "meta", "row", "list", "session", "bbs", "pick", "in", "and", "or", "not"}
 
 // NewFields checks the aliases of a [fields] table (screens-toml, section 3.3) in the order
 // of their names and gives the valid aliases. root is the table that holds [fields].
@@ -472,6 +486,11 @@ func resolve(path string, fields Fields) (Ref, error) {
 				return Ref{}, fmt.Errorf("invalid row field %q", tail)
 			}
 			return Ref{kind: refRow, name: tail}, nil
+		case "pick":
+			if !slices.Contains(PickFields, tail) {
+				return Ref{}, fmt.Errorf("unknown field %q", path)
+			}
+			return Ref{kind: refPick, name: tail}, nil
 		}
 	}
 	for i, f := range termFields {
@@ -586,6 +605,7 @@ type Env struct {
 	File    *FileValues       // the values of a file screen, else nil
 	List    *ListValues       // the values of a list screen, else nil
 	Row     *RowValues        // the values of the row of a row text, else nil
+	Pick    *Content          // the shown text of a screen with pick (text-pick, section 6), else nil
 	Session SessionValues
 	// Layout collects the layout warnings of the render (screen-render, section 3.6), else nil.
 	Layout *LayoutLog
@@ -655,6 +675,8 @@ func (e *Env) value(r Ref) any {
 		return e.Args[r.name]
 	case refMeta:
 		return e.File.Content.Meta[r.name]
+	case refPick:
+		return PickValue(e.Pick, r.name)
 	case refFile:
 		return e.File.value(r.file)
 	case refSession:

@@ -194,7 +194,7 @@ styles
   in columns separated with two or more spaces. The sample value is the rest of the line.
   The provider is the provider of a `row.*` field, else `-`.
 - The fields are each path of the registry ([bbt-format](bbt-format.md), section 4.1)
-  without `<...>`, in the order of the registry: `term.*`, `file.*`, `list.*`, `session.*` and `bbs.*`.
+  without `<...>`, in the order of the registry: `term.*`, `file.*`, `list.*`, `session.*`, `bbs.*` and `pick.*`.
   Then `arg.<name>` for each argument of a screen, in name order.
   Then `row.num` and the fields of each provider that a screen uses ([list-view](list-view.md), section 4),
   the providers in name order.
@@ -216,6 +216,7 @@ styles
   `{in}` gives an empty value. For a `row.*` field, it is the value of the first row of the provider, else empty.
 - `file.*` and `list.*` have the values of page 1 of 1: `file.title` and `file.section` are empty,
   `file.minutes` is 0, and `list.empty` is false when a list of the BBS has a row.
+  `pick.*` is empty.
 
 Example:
 

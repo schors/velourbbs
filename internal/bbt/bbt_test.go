@@ -451,12 +451,12 @@ func TestItemErrors(t *testing.T) {
 		// {in} is valid only in an item with ask.
 		{[]string{`key = "A"`, `do = "goto r"`, `args = { a = "{in}", b = "{row.path}", c = "{arg.x  }", d = "{t}", e = "{arg.x", F = "{arg.x}", g = "{in }" }`}, []string{
 			`screens/s.bbt:5:14: item "A": args: a: {in} is valid only in an item with ask`,
-			`screens/s.bbt:5:26: item "A": args: b: invalid token "{row.path}", want a value, {arg.<name>} or {in}`,
-			`screens/s.bbt:5:44: item "A": args: c: invalid token "{arg.x  }", want a value, {arg.<name>} or {in}`,
-			`screens/s.bbt:5:61: item "A": args: d: invalid token "{t}", want a value, {arg.<name>} or {in}`,
-			`screens/s.bbt:5:72: item "A": args: e: invalid token "{arg.x", want a value, {arg.<name>} or {in}`,
+			`screens/s.bbt:5:26: item "A": args: b: invalid token "{row.path}", want a value, {arg.<name>}, {in} or {pick.<field>}`,
+			`screens/s.bbt:5:44: item "A": args: c: invalid token "{arg.x  }", want a value, {arg.<name>}, {in} or {pick.<field>}`,
+			`screens/s.bbt:5:61: item "A": args: d: invalid token "{t}", want a value, {arg.<name>}, {in} or {pick.<field>}`,
+			`screens/s.bbt:5:72: item "A": args: e: invalid token "{arg.x", want a value, {arg.<name>}, {in} or {pick.<field>}`,
 			`screens/s.bbt:5:82: item "A": args: invalid argument name "F"`,
-			`screens/s.bbt:5:101: item "A": args: g: invalid token "{in }", want a value, {arg.<name>} or {in}`,
+			`screens/s.bbt:5:101: item "A": args: g: invalid token "{in }", want a value, {arg.<name>}, {in} or {pick.<field>}`,
 		}},
 		// The errors of ask and ask_max (section 8.6). The prompt has the rules of a text.
 		{[]string{`key = "A"`, `ask = "N\u0009: "`, `do = "goto r"`, `args = { n = "{in}" }`}, []string{
