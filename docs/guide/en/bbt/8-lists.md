@@ -237,6 +237,11 @@ Remove one empty line above the row of `A`. The spacer line gives one empty row 
 `examples/lamp/en/screens/main.bbt`:
 ```
 +++
+pick = { dir = "daily", every = "day", rows = 1, margin = [7, 2] }
+[[item]]
+key = "M"
+do = "gosub reader"
+args = { file = "{pick.link}" }
 [[item]]
 key = "A"
 do = "gosub about"
@@ -267,11 +272,11 @@ do = "logoff"
 
          {!key}G{!}   Goodbye {!line}{~.}{!} {!dim}the lamp will wait{!}  
 {~}
-       {!dim}The light stays on till morning.{!}
+{>pick}
 
   {!line}{~─}{!}  
 
-    {!key}A R L T G{!}  {!dim}choose{!}
+    {!key}A R L T G{!}  {!dim}choose{!}{#if item.M}   {!key}M{!}  {!dim}read more{!}{/if}
 
 ```
 

@@ -30,7 +30,7 @@ Visos taisyklės: [file-view](../../../specs/file-view.md), 2 skyrius.
 
 Punktas `R` veda į ekraną `texts`.
 Jo eilutė yra tarp `A` ir `T` eilučių. Tarpo eilutė duoda 2 tuščiomis eilutėmis mažiau.
-Failas `screens/main.bbt` po šios užduoties (galutinį jo pavidalą rodo 8 užduotis):
+Failas `screens/main.bbt` dabar. Skyrius „Dienos tekstas“ jį pakeis, o galutinį jo pavidalą rodo 8 užduotis:
 
 ```
 +++
@@ -532,28 +532,67 @@ Visos taisyklės: [file-view](../../../specs/file-view.md), 6 skyrius.
 ## Dienos tekstas
 
 Ekranas gali rodyti vieną tekstą iš katalogo: citatą arba trumpą pastabą su nuoroda į straipsnį.
-Front matter raktas `pick` nurodo katalogą ir laiką, kada tekstas keičiasi:
+„Lempoje“ ekrano `main` eilutė „Šviesa dega iki ryto.“ tampa dienos tekstu.
+
+Įdėk tekstus į katalogą `content/daily`. Du tekstai yra pastabos su nuoroda į `lamp.md`:
+
+`examples/lamp/lt/content/daily/wick.md`:
+```
++++
+link = "lamp.md"
++++
+Pakirpk dagtį, ir lempa nerūks.
+```
+
+`examples/lamp/lt/content/daily/chimney.md`:
+```
++++
+link = "lamp.md"
++++
+Stiklinis gaubtas padarė liepsną **daug ryškesnę**.
+```
+
+Du tekstai yra paprasti tekstai be nuorodos:
+
+`examples/lamp/lt/content/daily/window.txt`:
+```
+Lempa lange sako viena: kažkas yra namie, ir durys atviros.
+```
+
+`examples/lamp/lt/content/daily/morning.txt`:
+```
+Šviesa dega iki ryto.
+```
+
+- Kiekvienas katalogo turinio failas yra „tekstas“. Tekstas gali būti Markdown failas, paprastas tekstas arba pirminis kodas.
+- Front matter turi tik Markdown tekstas. Jo raktas `link` yra straipsnis, kelias `content` kataloge.
+  Nuoroda į failą, kurio nėra, yra klaida.
+
+Faile `screens/main.bbt` front matter pradžioje pridėk raktą `pick` ir punktą `M`:
 
 ```
 +++
-pick = { dir = "daily", every = "day", rows = 3, margin = [7, 2] }
+pick = { dir = "daily", every = "day", rows = 1, margin = [7, 2] }
 [[item]]
-key = "R"
+key = "M"
 do = "gosub reader"
 args = { file = "{pick.link}" }
 [[item]]
-key = "ESC"
-do = "back"
-+++
-{>_head}
-       {!title}Dienos tekstas{!}
-
-{>pick}
-
-    {#if item.R}{!key}R{!}  {!dim}daugiau{!}   {/if}{!key}Esc{!}  {!dim}atgal{!}
+key = "A"
 ```
 
-- `dir` yra katalogas `content` kataloge. Kiekvienas jame esantis turinio failas yra „tekstas“.
+Įrašyk `{>pick}` vietoj eilutės „Šviesa dega iki ryto.“ ir pridėk `M` prie klavišų eilutės:
+
+```
+{~}
+{>pick}
+
+  {!line}{~─}{!}  
+
+    {!key}A R T G{!}  {!dim}pasirinkti{!}{#if item.M}   {!key}M{!}  {!dim}daugiau{!}{/if}
+```
+
+- `dir` yra katalogas `content` kataloge.
 - `every` yra `"show"` (naujas tekstas kiekvieną kartą, kai ekranas rodomas), `"hour"`, `"day"` arba `"week"`.
   Su `"hour"`, `"day"` ir `"week"` visi naudotojai mato tą patį tekstą, kol baigiasi valanda, diena
   arba savaitė. Savaitė prasideda pirmadienį. Laikrodis eina laiko juostoje `[screen] zone`.
@@ -562,40 +601,26 @@ do = "back"
   ne fragmente ir ne `{#if}` viduje.
 - `rows` yra `{>pick}` eilučių skaičius: nuo 1 iki 100. Po trumpo teksto eina tuščios eilutės,
   todėl ekranas nejuda. Tekstas, kuris netelpa į `rows` esant mažiausiam pločiui, yra klaida.
+  Čia kiekvienas tekstas užima vieną senosios eilutės eilutę.
 - `margin` veikia kaip failo ekrano `margin`.
-
-Tekstas gali būti Markdown failas, paprastas tekstas arba pirminis kodas. Front matter turi tik Markdown tekstas:
-jo raktas `link` yra straipsnis, kelias `content` kataloge.
-Pavyzdys: tekstas `content/daily/lamp.md`.
-
-```
-+++
-link = "lamp.md"
-+++
-Kodėl lempa dega visą naktį? **Perskaityk, kaip buvo uždegamos lempos.**
-```
-
 - `{pick.link}` lauke `args` perduoda nuorodą punkto ekranui.
-  Punktas veikia tik tada, kai tekstas turi nuorodą. Todėl `R` matoma tik su tekstu, kuris turi nuorodą.
+  Punktas veikia tik tada, kai tekstas turi nuorodą. Todėl `M` matoma tik su tekstu, kuris turi nuorodą.
 - Laukas `{pick.title}` duoda teksto pavadinimą, kaip `file.title`. `{pick.link}` duoda nuorodą.
-- Nuoroda į failą, kurio nėra, yra klaida.
 
-Ekranas su `lamp.md`:
+`velourbbs preview` laikrodis stovi, todėl jis visada rodo tą patį tekstą. Ekrano `main` apačia:
 
 ```text
+         G   Iki pasimatymo .................................... lempa palauks
+
+
+       Stiklinis gaubtas padarė liepsną daug ryškesnę.
 
   ────────────────────────────────────────────────────────────────────────────
 
-       Lempa  ☼ BBS prie lempos šviesos
-
-       Dienos tekstas
-
-       Kodėl lempa dega visą naktį? Perskaityk, kaip buvo uždegamos lempos.
-
-
-
-    R  daugiau   Esc  atgal
+    A R T G  pasirinkti   M  daugiau
 ```
+
+`M` atidaro `lamp.md` ekrane `reader`. Telnet kliente tekstas keičiasi kiekvieną dieną.
 
 Visos taisyklės: [text-pick](../../../specs/text-pick.md).
 
@@ -726,6 +751,7 @@ page 1 80x24 fill spaces
 ## Rezultatas
 
 - `velourbbs check` nieko neišveda.
+- `velourbbs preview main --keys M` rodo `main` su dienos tekstu, tada `lamp.md` ekrane `reader`.
 - `velourbbs preview reader --set arg.file=lamp.md` išveda tris puslapius. 1 puslapis yra ekranas aukščiau, su `1/3` apatinėje linijoje.
 - `velourbbs preview reader --set arg.file=lamp.md --keys SPACE,SPACE` išveda 3 puslapį. Jo klavišų eilutė yra `B  ankst.   Esc  sąrašas`.
 - Telnet kliente `R` rodo sąrašą, `1` rodo tekstą, `Space` ir `B` verčia puslapius,
