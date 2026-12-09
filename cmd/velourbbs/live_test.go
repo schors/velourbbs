@@ -91,7 +91,7 @@ func TestClockValues(t *testing.T) {
 	}
 }
 
-// The effects of live-screen, sections 6.4–6.9, at three times with the fixed seed:
+// The effects of live-screen, sections 6.4–6.10, at three times with the fixed seed:
 // with in and without in, with a point, an array of points and a rectangle where the effect takes them.
 // twinkle: a point on the page; an array of points in the art with colors, one of them
 // at the last cell of the art; a rectangle of the art with share 0.5.
@@ -104,6 +104,8 @@ func TestClockValues(t *testing.T) {
 // a rectangle of the art with count 3.
 // lightning: a slant bolt on the whole grid with ASCII chars; a square bolt in the art with a theme style as peak,
 // on empty cells only, with a gap between two flashes.
+// flare: a twinkle rectangle of the art and a sparkle rectangle on the page, then a flare without in
+// and a flare with in of the art with a theme style as peak.
 // fragment: in of a fragment below a text row: a twinkle at the first cell and at the last cell of the fragment rows,
 // then a sweep over all fragment rows once.
 func TestEffects(t *testing.T) {
@@ -118,6 +120,7 @@ func TestEffects(t *testing.T) {
 		{"sweep", "+1s,+500ms,+1s"},
 		{"sparkle", "+1s,+1s,+1s"},
 		{"lightning", "+1050ms,+500ms,+100ms,+100ms"},
+		{"flare", "+1s,+500ms,+1s"},
 		{"fragment", "+1s,+500ms,+1s"},
 	} {
 		out, errOut, status := runIn(t, "effects", "preview", tt.name, "--size", "40x10", "--keys", tt.keys)

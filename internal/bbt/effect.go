@@ -53,11 +53,11 @@ func (d *effectDoc) keys() []string {
 // effectKinds maps a value of do to its effect.
 var effectKinds = map[string]screen.EffectKind{
 	"twinkle": screen.Twinkle, "sparkle": screen.Sparkle, "candle": screen.Candle,
-	"glint": screen.Glint, "sweep": screen.Sweep, "lightning": screen.Lightning,
+	"glint": screen.Glint, "sweep": screen.Sweep, "lightning": screen.Lightning, "flare": screen.Flare,
 }
 
 // effectKeys gives the keys of each effect after the keys of all effects: do, in, at, delay,
-// delay_spread, every, spread and times (live-screen, sections 6.4–6.9).
+// delay_spread, every, spread and times (live-screen, sections 6.4–6.10).
 var effectKeys = map[screen.EffectKind][]string{
 	screen.Twinkle:   {"chars", "colors", "share"},
 	screen.Sparkle:   {"chars", "colors", "over", "count", "time"},
@@ -65,6 +65,7 @@ var effectKeys = map[screen.EffectKind][]string{
 	screen.Glint:     {"peak", "time"},
 	screen.Sweep:     {"peak", "time", "width", "speed"},
 	screen.Lightning: {"shape", "chars", "peak", "over", "time"},
+	screen.Flare:     {"peak", "time"},
 }
 
 // commonKeys is the keys of each effect.
@@ -95,10 +96,16 @@ func parseEffects(docs []effectDoc, root tomlcheck.Place, theme map[string]scree
 		errorf(root.At("effect").Elem(MaxEffects).Value(), "effect %d: more than %d effects", MaxEffects+1, MaxEffects)
 	}
 	var out []screen.Effect
+	stars := false // a twinkle or a sparkle before the effect (live-screen, section 6.10)
 	for i := range docs {
 		p := &effectParser{d: &docs[i], at: root.At("effect").Elem(i), label: fmt.Sprintf("effect %d", i+1),
 			theme: theme, errorf: errorf, ok: true}
-		if e := p.parse(); p.ok {
+		e := p.parse()
+		if e.Do == screen.Flare && !stars {
+			p.fail("", "a flare needs a twinkle or a sparkle before it")
+		}
+		stars = stars || e.Do == screen.Twinkle || e.Do == screen.Sparkle
+		if p.ok {
 			out = append(out, e)
 		}
 	}
@@ -149,13 +156,15 @@ func (p *effectParser) parse() (e screen.Effect) {
 	return e
 }
 
-// takes gives the kinds of at of each effect and whether it needs at (live-screen, sections 6.4–6.9).
+// takes gives the kinds of at of each effect and whether it needs at (live-screen, sections 6.4–6.10).
 func takes(k screen.EffectKind) (kinds []screen.AtKind, required bool) {
 	switch k {
 	case screen.Twinkle, screen.Candle:
 		return []screen.AtKind{screen.AtPoint, screen.AtRect, screen.AtPoints}, true
 	case screen.Sweep, screen.Lightning:
 		return []screen.AtKind{screen.AtAll, screen.AtRect}, false
+	case screen.Flare:
+		return []screen.AtKind{screen.AtAll}, false
 	}
 	return []screen.AtKind{screen.AtAll, screen.AtPoint, screen.AtRect, screen.AtPoints}, false
 }
@@ -255,9 +264,10 @@ const (
 	maxTimes = 10000
 )
 
-// The default every of each effect, in seconds (live-screen, sections 6.4–6.9). A sweep has none.
+// The default every of each effect, in seconds (live-screen, sections 6.4–6.10). A sweep has none.
 var defaultEvery = map[screen.EffectKind]float64{
 	screen.Twinkle: 1, screen.Sparkle: 1, screen.Candle: 0.2, screen.Glint: 3, screen.Lightning: 30,
+	screen.Flare: 3,
 }
 
 // seconds gives the duration of s seconds.
@@ -328,7 +338,7 @@ func (p *effectParser) parseTimes(e *screen.Effect) {
 	e.Spread = seconds(spread)
 }
 
-// The ranges of the other keys (live-screen, sections 6.4–6.9).
+// The ranges of the other keys (live-screen, sections 6.4–6.10).
 const (
 	maxCount     = 100
 	minTime      = 0.05
@@ -339,7 +349,7 @@ const (
 	maxSpeed     = 1000
 )
 
-// parseKeys parses the keys of each effect (live-screen, sections 6.4–6.9).
+// parseKeys parses the keys of each effect (live-screen, sections 6.4–6.10).
 func (p *effectParser) parseKeys(e *screen.Effect) {
 	d := p.d
 	switch e.Do {
@@ -383,7 +393,7 @@ func (p *effectParser) parseKeys(e *screen.Effect) {
 	switch e.Do {
 	case screen.Sparkle:
 		t, maxT = 2, maxSparkTime
-	case screen.Glint, screen.Sweep:
+	case screen.Glint, screen.Sweep, screen.Flare:
 		t = 0.6
 	case screen.Lightning:
 		t = 0.3
@@ -393,7 +403,7 @@ func (p *effectParser) parseKeys(e *screen.Effect) {
 		e.Time = seconds(t)
 	}
 	switch e.Do {
-	case screen.Glint, screen.Sweep, screen.Lightning:
+	case screen.Glint, screen.Sweep, screen.Lightning, screen.Flare:
 		e.Peak = "#ffffff"
 		if d.Peak != nil {
 			if msg := p.colourValue(*d.Peak); msg != "" {

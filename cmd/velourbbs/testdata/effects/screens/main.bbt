@@ -21,9 +21,13 @@ do = "gosub lightning"
 key = "F"
 do = "gosub fragment"
 [[item]]
+key = "R"
+do = "gosub flare"
+[[item]]
 key = "G"
 do = "logoff"
 +++
 T Twinkle  C Candle  L Glint  S Sweep
 P Sparkle  N Lightning  F Fragment
+R Flare
 G Bye

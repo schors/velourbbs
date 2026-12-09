@@ -15,7 +15,7 @@ func front(body string, lines ...string) string {
 	return "+++\n" + strings.Join(lines, "\n") + "\n+++\n" + body
 }
 
-// The keys of an effect and their defaults (live-screen, sections 6.1 and 6.4–6.9).
+// The keys of an effect and their defaults (live-screen, sections 6.1 and 6.4–6.10).
 func TestEffects(t *testing.T) {
 	screens := mustLoad(t, map[string]string{
 		"s.bbt": front("{>a.ans}",
@@ -25,7 +25,8 @@ func TestEffects(t *testing.T) {
 			`[[effect]]`, `do = "lightning"`, `at = [1, 1, 10, 5]`, `over = true`, `delay = 2`, `delay_spread = 2`,
 			`[[effect]]`, `do = "sparkle"`, `chars = "."`, `count = 3`, `time = 1`,
 			`[[effect]]`, `do = "glint"`, `peak = "prompt"`,
-			`[[effect]]`, `do = "lightning"`, `shape = "square"`),
+			`[[effect]]`, `do = "lightning"`, `shape = "square"`,
+			`[[effect]]`, `do = "flare"`, `in = "a.ans"`, `peak = "15"`, `time = 1`),
 		"a.ans": sauceArt("abc\nd", 10),
 	})
 	want := []screen.Effect{
@@ -39,6 +40,7 @@ func TestEffects(t *testing.T) {
 		{Do: screen.Sparkle, Every: time.Second, Spread: time.Second / 2, Chars: []string{"."}, Count: 3, Time: time.Second},
 		{Do: screen.Glint, Every: 3 * time.Second, Spread: 1500 * time.Millisecond, Peak: "prompt", Time: 600 * time.Millisecond},
 		{Do: screen.Lightning, Every: 30 * time.Second, Spread: 15 * time.Second, Peak: "#ffffff", Time: 300 * time.Millisecond, Shape: screen.ShapeSquare},
+		{Do: screen.Flare, In: "a.ans", Every: 3 * time.Second, Spread: 1500 * time.Millisecond, Peak: "15", Time: time.Second},
 	}
 	if got := screens["s"].Effects; !reflect.DeepEqual(got, want) {
 		t.Errorf("effects:\n got %+v\nwant %+v", got, want)
@@ -176,6 +178,11 @@ func TestEffectErrors(t *testing.T) {
 			[]string{`screens/s.bbt:4:6: effect 1: at: sweep cannot take a point`}},
 		{map[string]string{"s.bbt": front("", `[[effect]]`, `do = "lightning"`, `at = [[1, 1]]`)},
 			[]string{`screens/s.bbt:4:6: effect 1: at: lightning cannot take an array of points`}},
+		// A flare takes no at and needs a twinkle or a sparkle before it.
+		{map[string]string{"s.bbt": front("", `[[effect]]`, `do = "sparkle"`, `chars = "."`, `[[effect]]`, `do = "flare"`, `at = [1, 1, 2, 2]`)},
+			[]string{`screens/s.bbt:7:6: effect 2: at: flare cannot take a rectangle`}},
+		{map[string]string{"s.bbt": front("", `[[effect]]`, `do = "flare"`, `[[effect]]`, `do = "twinkle"`, `at = [1, 1]`, `chars = "*+"`)},
+			[]string{`screens/s.bbt:2:1: effect 1: a flare needs a twinkle or a sparkle before it`}},
 		{map[string]string{"s.bbt": front("", `[[effect]]`, `do = "sparkle"`, `chars = "."`, `at = [1, 1]`, `count = 2`)},
 			[]string{`screens/s.bbt:6:9: effect 1: count: a point or an array of points has no count`}},
 		// in: an art of the screen set, and a place in its grid; a fragment of the screen set.

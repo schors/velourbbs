@@ -17,7 +17,7 @@ at = [37, 3]
 chars = "*+·"
 ```
 
-- `do` nurodo efektą: `twinkle`, `sparkle`, `candle`, `glint`, `sweep` arba `lightning`.
+- `do` nurodo efektą: `twinkle`, `sparkle`, `candle`, `glint`, `sweep`, `lightning` arba `flare`.
 - `at` yra „vieta“: langeliai, kuriuose efektas veikia (žr. toliau).
 - Ekranas turi ne daugiau kaip 16 efektų. Efektai taikomi failo tvarka:
   efektas veikia langelius po aukščiau esančių efektų.
@@ -148,7 +148,7 @@ Visos taisyklės: [live-screen](../../../specs/live-screen.md), 6.5 skyrius.
 
 ## Ryškumas
 
-`glint` ir `sweep` padaro langelį ryškų ir išlaiko jo simbolį.
+`glint`, `sweep` ir `flare` padaro langelį ryškų ir išlaiko jo simbolį.
 Jie pakeičia simbolio spalvą iki spalvos `peak` ir atgal.
 Fonas lieka.
 
@@ -253,6 +253,34 @@ every = 20
 ```
 
 Visos taisyklės: [live-screen](../../../specs/live-screen.md), 6.9 skyrius.
+
+## Efektas `flare`
+
+Ekrano žvaigždė tampa ryški ir užgęsta.
+
+| Raktas | Numatytoji reikšmė | Reikšmė |
+|---|---|---|
+| `peak` | `#ffffff` | Kaip `glint`. |
+| `time` | `0.6` | Kaip `glint`. |
+| `every` | `3` | |
+
+- Kiekvieną kartą viena atsitiktinė ekrano žvaigždė tampa ryški. Ji užgęsta per `time` sekundžių.
+- Žvaigždės yra efektų `twinkle` ir `sparkle` žvaigždės, kurios faile yra virš `flare`.
+  `sparkle` žvaigždė skaičiuojama tik tada, kai ji rodoma.
+- `flare` neturi `at`: jis veikia visą puslapį. Su `in` jis veikia tik to meno ar fragmento žvaigždes.
+- Dėkite `flare` žemiau efektų su žvaigždėmis. `velourbbs check` duoda klaidą,
+  kai virš `flare` nėra nei `twinkle`, nei `sparkle`.
+
+Pavyzdys: maždaug kas 4 sekundes viena žvaigždė tampa kreminė:
+
+```
+[[effect]]
+do = "flare"
+every = 4
+peak = "230"
+```
+
+Visos taisyklės: [live-screen](../../../specs/live-screen.md), 6.10 skyrius.
 
 ## Failas
 
