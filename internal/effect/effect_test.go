@@ -479,6 +479,23 @@ func TestFlare(t *testing.T) {
 	}
 }
 
+// A star under the grapheme of another effect before the flare is not a star: the flare finds no star
+// and takes no random value, so the sparkle after it takes the same cells (live-screen, sections 6.3 and 6.10).
+func TestFlareCovered(t *testing.T) {
+	front := "+++\n[[effect]]\ndo = \"twinkle\"\nchars = \"*+\"\nat = [1, 1]\nevery = 100\n" +
+		"[[effect]]\ndo = \"candle\"\nchars = \"^\"\ncolors = [\"11\"]\nat = [1, 1]\nevery = 100\n"
+	sparkle := "[[effect]]\ndo = \"sparkle\"\nchars = \"o\"\nat = [3, 1, 30, 1]\ncount = 3\ntime = 0.5\n+++\n*"
+	flare := "[[effect]]\ndo = \"flare\"\nevery = 0.5\nspread = 0\n"
+	s, p := page(t, map[string]string{"s.bbt": front + flare + sparkle}, 40, 24)
+	without, pw := page(t, map[string]string{"s.bbt": front + sparkle}, 40, 24)
+	for _, at := range []time.Duration{0, time.Second, 3 * time.Second} {
+		got, want := cells(s, p, at), cells(without, pw, at)
+		if got != want || strings.Contains(got, "#ffffff") {
+			t.Errorf("%v: got %q, want %q", at, got, want)
+		}
+	}
+}
+
 // With over = false, the bolt draws only on empty cells; with over = true, on each cell of the place.
 // A drawn cell has the foreground of peak, the background of the cell and no attributes. In a rectangle
 // of one column, each step is a step 0 and no branch has a cell (live-screen, section 6.9).

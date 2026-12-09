@@ -266,14 +266,18 @@ A star of the screen becomes bright and fades.
 
 - At each time, one random star of the screen becomes bright. It fades in `time` seconds.
 - The stars are the stars of the effects `twinkle` and `sparkle` above the `flare` in the file.
-  A star of a `sparkle` counts only while it shows.
+  A star counts only while it shows: a star under a flame or a bolt does not count.
 - A `flare` has no `at`: it acts on the whole page. With `in`, it acts only on the stars in that art or fragment.
 - Put the `flare` below the effects with stars. `velourbbs check` reports an error
   for a `flare` with no `twinkle` and no `sparkle` above it.
 
-Example: about each 4 seconds, one star becomes cream:
+Example: small stars appear in the dark, and about each 4 seconds one of them becomes cream:
 
 ```
+[[effect]]
+do = "sparkle"
+chars = ".·*"
+count = 3
 [[effect]]
 do = "flare"
 every = 4

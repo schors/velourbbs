@@ -663,22 +663,25 @@ func (l *Layer) glint(i int, pl *place, grid []screen.Row) {
 // flare starts a glint of the effect i on one random star of the place pl (section 6.10): a cell
 // that shows a star of a twinkle or a sparkle before the effect, in the order of the grid.
 func (l *Layer) flare(i int, pl *place, grid []screen.Row) {
-	stars := map[int]bool{}
+	stars := map[int]string{} // the grapheme of the star of each cell: a later star wins
 	for _, r := range l.fx[:i] {
 		switch r.e.Do {
 		case screen.Twinkle:
-			for c := range r.star {
-				stars[c] = true
-			}
+			maps.Copy(stars, r.star)
 		case screen.Sparkle:
-			for _, c := range r.shown(l.now) {
-				stars[c] = true
+			for _, f := range r.shows { // the event that started later wins
+				if f.start <= l.now {
+					for c, m := range f.marks {
+						stars[c] = m.g
+					}
+				}
 			}
 		}
 	}
 	var cells []int
 	for _, c := range pl.cells {
-		if stars[c] && free(grid[c/l.cols], c%l.cols) && l.below(i, c, grid).Grapheme != " " {
+		g, ok := stars[c]
+		if ok && g != " " && free(grid[c/l.cols], c%l.cols) && l.below(i, c, grid).Grapheme == g {
 			cells = append(cells, c)
 		}
 	}

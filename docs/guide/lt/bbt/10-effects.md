@@ -266,14 +266,18 @@ Ekrano žvaigždė tampa ryški ir užgęsta.
 
 - Kiekvieną kartą viena atsitiktinė ekrano žvaigždė tampa ryški. Ji užgęsta per `time` sekundžių.
 - Žvaigždės yra efektų `twinkle` ir `sparkle` žvaigždės, kurios faile yra virš `flare`.
-  `sparkle` žvaigždė skaičiuojama tik tada, kai ji rodoma.
+  Žvaigždė skaičiuojama tik tada, kai ji rodoma: žvaigždė po liepsnele ar žaibu neskaičiuojama.
 - `flare` neturi `at`: jis veikia visą puslapį. Su `in` jis veikia tik to meno ar fragmento žvaigždes.
 - Dėkite `flare` žemiau efektų su žvaigždėmis. `velourbbs check` duoda klaidą,
   kai virš `flare` nėra nei `twinkle`, nei `sparkle`.
 
-Pavyzdys: maždaug kas 4 sekundes viena žvaigždė tampa kreminė:
+Pavyzdys: tamsoje atsiranda mažos žvaigždės, ir maždaug kas 4 sekundes viena iš jų tampa kreminė:
 
 ```
+[[effect]]
+do = "sparkle"
+chars = ".·*"
+count = 3
 [[effect]]
 do = "flare"
 every = 4

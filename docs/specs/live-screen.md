@@ -462,8 +462,9 @@ The cells:
 A star of the screen becomes bright and fades.
 
 - The "stars" are the cells that show a star of a `twinkle` or a `sparkle` before the `flare`
-  in source order, at the start of the event: each star of a `twinkle` (section 6.4)
-  and each cell of an event of a `sparkle` that shows (section 6.5).
+  in source order, at the start of the event. The cell after the effects before the `flare`
+  has the grapheme of the star: of a `twinkle` (section 6.4) or of an event of a `sparkle`
+  that shows (section 6.5). So a star under the grapheme of another effect is not a star.
 - The stars of the place that are not spaces can flare.
 - Each event takes one random cell of them and glints it with `peak` and `time` (section 6.7).
 
