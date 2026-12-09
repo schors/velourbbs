@@ -661,7 +661,7 @@ do = "goto main"
 
 	// Pages gives each file page.
 	var got []string
-	for p := range Pages(config.Config{}, ss["read"], ft.Term(), map[string]string{"file": "a.txt"}, screen.SessionValues{}) {
+	for p := range Pages(config.Config{}, ss["read"], ft.Term(), map[string]string{"file": "a.txt"}, screen.SessionValues{}, time.Time{}) {
 		got = append(got, fmt.Sprintf("%d:%d", p.Num, len(p.Rows)))
 	}
 	if want := []string{"1:10", "2:10", "3:10"}; !slices.Equal(got, want) {
@@ -1070,7 +1070,7 @@ func TestRunListCursor(t *testing.T) {
 
 	// Pages gives each list page with the cursor on its first row.
 	var got []string
-	for p := range Pages(config.Config{}, ss["list"], ft.Term(), nil, screen.SessionValues{}) {
+	for p := range Pages(config.Config{}, ss["list"], ft.Term(), nil, screen.SessionValues{}, time.Time{}) {
 		got = append(got, rowsText(p))
 	}
 	if want := []string{">a.txt| b.txt", ">c.txt| d.txt", ">e.txt|"}; !slices.Equal(got, want) {

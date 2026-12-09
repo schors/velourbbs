@@ -238,7 +238,7 @@ func (ss *Session) Shutdown() error {
 	}
 	cfg := ss.m.Config
 	cfg.ThemeChoice = ss.choice
-	for p := range Pages(cfg, s, ss.t.Term(), nil, ss.sessionValues()) {
+	for p := range Pages(cfg, s, ss.t.Term(), nil, ss.sessionValues(), ss.t.Now()) {
 		return ss.t.Page(p)
 	}
 	return nil
@@ -407,21 +407,22 @@ func (ss *Session) show(ctx context.Context, s *screen.Screen, args map[string]s
 // or each list page of a list screen.
 // The theme choice is the key theme of [screen]. It also gives session.theme of sv.
 // The More row is the text of the language session.lang of sv.
+// now is the time of the clock: it chooses the text of a pick screen (text-pick, section 8).
 // velourbbs preview uses it.
 func Pages(cfg config.Config, s *screen.Screen, term screen.Term, args map[string]string,
-	sv screen.SessionValues) iter.Seq[screen.Page] {
-	return pages(cfg, s, term, args, sv, nil)
+	sv screen.SessionValues, now time.Time) iter.Seq[screen.Page] {
+	return pages(cfg, s, term, args, sv, now, nil)
 }
 
 // pages is Pages with the layout log log of the renders, or nil.
 func pages(cfg config.Config, s *screen.Screen, term screen.Term, args map[string]string,
-	sv screen.SessionValues, log *screen.LayoutLog) iter.Seq[screen.Page] {
+	sv screen.SessionValues, now time.Time, log *screen.LayoutLog) iter.Seq[screen.Page] {
 	theme := cfg.SessionTheme(cfg.ThemeChoice, term)
 	sv.Theme = string(cfg.ThemeChoice)
 	if s.FileScreen == nil && s.List == nil {
 		var c *screen.Content
 		if p := s.Pick; p != nil && len(p.Texts) > 0 { // the seed of velourbbs preview (text-pick, section 8)
-			c = p.Texts[choose(p, sv.Clock.In(cfg.Zone), rand.New(rand.NewPCG(1, 2)), -1)].Content
+			c = p.Texts[choose(p, now.In(cfg.Zone), rand.New(rand.NewPCG(1, 2)), -1)].Content
 		}
 		env, _ := Enabled(s, screen.Env{Term: term, Args: args, Pick: c, Session: sv})
 		env.Layout = log

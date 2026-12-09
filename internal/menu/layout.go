@@ -40,7 +40,7 @@ func Layout(m *bbs.Model, terms []screen.Term, sv screen.SessionValues) screen.D
 func screenLayout(m *bbs.Model, s *screen.Screen, term screen.Term, args map[string]string,
 	sv screen.SessionValues) screen.Diags {
 	log := &screen.LayoutLog{}
-	for range pages(m.Config, s, term, args, sv, log) {
+	for range pages(m.Config, s, term, args, sv, sv.Clock, log) {
 	}
 	type key struct {
 		kind screen.LayoutKind
