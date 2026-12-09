@@ -99,8 +99,9 @@ type Session struct {
 	lang   string             // the session language (session-language, section 5)
 	stack  []*frame           // the navigation stack (section 4.1)
 	rng    *rand.Rand         // the random source of the effects (live-screen, section 6.3) and of the picks
-	// picked holds the index of the last shown text of each pick in the session (text-pick, section 6).
-	picked map[*screen.PickSpec]int
+	// picked holds the path of the last shown text of the pick of each screen name in the session
+	// (text-pick, section 6). The name stays after a change of the language.
+	picked map[string]string
 }
 
 // New makes a session on the terminal t with the model m. It starts at the screen start
@@ -117,7 +118,7 @@ func New(m *bbs.Model, t Terminal, start string, args map[string]string, choice 
 		m: m, t: t, ev: ev, values: values, choice: choice, lang: lang,
 		stack:  []*frame{{name: start, args: args, page: 1}},
 		rng:    rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
-		picked: map[*screen.PickSpec]int{},
+		picked: map[string]string{},
 	}
 }
 
@@ -127,12 +128,9 @@ func (ss *Session) pick(s *screen.Screen) *screen.Content {
 	if p == nil || len(p.Texts) == 0 { // a check with errors has no texts
 		return nil
 	}
-	last, ok := ss.picked[p]
-	if !ok {
-		last = -1
-	}
+	last := slices.IndexFunc(p.Texts, func(t screen.PickText) bool { return t.Path == ss.picked[s.Name] })
 	i := choose(p, ss.t.Now().In(ss.m.Config.Zone), ss.rng, last)
-	ss.picked[p] = i
+	ss.picked[s.Name] = p.Texts[i].Path
 	return p.Texts[i].Content
 }
 

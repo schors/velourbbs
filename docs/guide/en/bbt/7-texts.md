@@ -564,7 +564,8 @@ do = "back"
   so the screen does not move. A text that does not fit `rows` at the min width is an error.
 - `margin` is as `margin` of a file screen.
 
-A text is a Markdown file. The key `link` of its front matter is the article: a path in `content`.
+A text can be a Markdown file, a plain text or a source. Only a Markdown text has front matter:
+its key `link` is the article, a path in `content`.
 Example: the text `content/daily/lamp.md`.
 
 ```
@@ -582,6 +583,11 @@ Why does a lamp burn all night? **Read how the lamps were lit.**
 The screen with `lamp.md`:
 
 ```text
+
+  ────────────────────────────────────────────────────────────────────────────
+
+       Lamp  ☼ a BBS by lamplight
+
        Text of the day
 
        Why does a lamp burn all night? Read how the lamps were lit.

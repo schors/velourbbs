@@ -213,7 +213,9 @@ styles
   of the screen. `{arg.<name>}` gives the sample value of the argument of its own screen,
   by the same rule. An argument that is already on this path gives no value: the action does not count,
   and the next action counts. An argument without a value has an empty sample value.
-  `{in}` gives an empty value. For a `row.*` field, it is the value of the first row of the provider, else empty.
+  `{in}` gives an empty value. `{pick.<field>}` gives the field of the first text of the pick
+  that gives a value to each `{pick.<field>}` of the action; without such a text, the action does not count
+  ([text-pick](text-pick.md), section 7). For a `row.*` field, it is the value of the first row of the provider, else empty.
 - `file.*` and `list.*` have the values of page 1 of 1: `file.title` and `file.section` are empty,
   `file.minutes` is 0, and `list.empty` is false when a list of the BBS has a row.
   `pick.*` is empty.
@@ -284,8 +286,8 @@ and warns about layout mistakes that the host does not report.
   in each set, the screens in name order, the items in source order, then `select`
   with the first row of its list. The list of a screen with arguments needs the arguments
   of an action before its `select`.
-  `{arg.<name>}` and `{in}` give the sample values of section 3.4.
-  An action whose `{arg.<name>}` gives no value does not count.
+  `{arg.<name>}`, `{in}` and `{pick.<field>}` give the sample values of section 3.4.
+  An action whose `{arg.<name>}` or `{pick.<field>}` gives no value does not count.
   A screen with arguments that no action shows is not rendered.
 - It renders each page of the screen, as the cell dump has (section 3.3).
 

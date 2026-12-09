@@ -64,7 +64,8 @@ do = "logoff"
 - A directory without texts is an error.
 - A text has the kind of its extension ([file-view](file-view.md), section 2).
 - The front matter key `link` of a Markdown text ([file-view](file-view.md), section 5.1) is its link.
-  The value is a `<path>` of [file-view](file-view.md), section 2. A text without `link` has no link.
+  The value is a `<path>` of [file-view](file-view.md), section 2, also when it is empty.
+  A text without `link` has no link.
 - The host loads the content file of each link, in the language of the screen set, with the checks
   of [file-view](file-view.md), section 7. A link that is not a `<path>` and an error of its file are errors.
 - The host reads the texts at its load. They do not change until the next start.
@@ -102,6 +103,8 @@ of a frame ([menu-nav](menu-nav.md), section 5), also after `back`, `top`, `them
 - `"hour"`, `"day"` and `"week"`: the text of the current "period". A period is an hour, a day
   or a week of the clock in the time zone `[screen] zone` ([screens-toml](screens-toml.md), section 3.1).
   A week starts on Monday at 00:00. In one period, each session shows the same text.
+  An hour is a real hour: a change to summer time skips no period, and an hour that the clock
+  shows two times at the end of summer time is two periods.
 - The texts of the periods go in "cycles": in each cycle of N periods, with N texts, each text shows
   in one period. The order of each cycle is random. A text does not show in two periods in a row
   when N > 1.
@@ -142,7 +145,8 @@ of a frame ([menu-nav](menu-nav.md), section 5), also after `back`, `top`, `them
 - a screen with `pick` without `{>pick}`, and each error of `{>pick}` of section 5;
 - a `pick.*` field or a `{pick.<field>}` value in a screen without `pick`.
 
-An error of a text or of a link has the position of the key `pick` and names the text:
+An error of a text or of a link has the position of the key path `pick`
+([screen-render](screen-render.md), section 3.1) and names the text:
 
 ```
 screens/main.bbt:2:8: pick: text "daily/telnet.md": link: content file "articles/telnet.md" does not exist

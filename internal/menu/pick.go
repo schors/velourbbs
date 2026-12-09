@@ -10,7 +10,7 @@ import (
 
 // choose gives the index of the shown text of the pick p (text-pick, section 6).
 // now is the time of the show in the time zone of [screen] zone. rng is the random source
-// of "show". last is the index of the last shown text of p in the session, or -1.
+// of "show". last is the index of the last shown text of the pick in the session, or -1.
 func choose(p *screen.PickSpec, now time.Time, rng *rand.Rand, last int) int {
 	n := len(p.Texts)
 	if p.Every == screen.EveryShow {
@@ -28,12 +28,17 @@ func choose(p *screen.PickSpec, now time.Time, rng *rand.Rand, last int) int {
 
 // period gives the number of the period of every that holds t: the hours, the days or the weeks
 // from 1970-01-01 of the clock of t. A week starts on Monday: 1970-01-01 is a Thursday.
+// The hours count the real hours: a change of the offset by whole hours, for example a summer time,
+// skips no number and gives each hour of the clock its own number.
+// The part of the offset under one hour keeps the start of an hour at the minute 0 of the clock.
 func period(every screen.Every, t time.Time) int64 {
+	if every == screen.EveryHour {
+		_, off := t.Zone()
+		return floorDiv(t.Unix()+int64(off%3600), 3600)
+	}
 	y, m, d := t.Date()
 	days := floorDiv(time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix(), 24*3600)
 	switch every {
-	case screen.EveryHour:
-		return days*24 + int64(t.Hour())
 	case screen.EveryWeek:
 		return floorDiv(days+3, 7)
 	}

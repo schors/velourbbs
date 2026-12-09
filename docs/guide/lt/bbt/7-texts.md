@@ -564,7 +564,8 @@ do = "back"
   todėl ekranas nejuda. Tekstas, kuris netelpa į `rows` esant mažiausiam pločiui, yra klaida.
 - `margin` veikia kaip failo ekrano `margin`.
 
-Tekstas yra Markdown failas. Jo front matter raktas `link` yra straipsnis: kelias `content` kataloge.
+Tekstas gali būti Markdown failas, paprastas tekstas arba pirminis kodas. Front matter turi tik Markdown tekstas:
+jo raktas `link` yra straipsnis, kelias `content` kataloge.
 Pavyzdys: tekstas `content/daily/lamp.md`.
 
 ```
@@ -582,6 +583,11 @@ Kodėl lempa dega visą naktį? **Perskaityk, kaip buvo uždegamos lempos.**
 Ekranas su `lamp.md`:
 
 ```text
+
+  ────────────────────────────────────────────────────────────────────────────
+
+       Lempa  ☼ BBS prie lempos šviesos
+
        Dienos tekstas
 
        Kodėl lempa dega visą naktį? Perskaityk, kaip buvo uždegamos lempos.

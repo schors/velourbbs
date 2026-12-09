@@ -21,7 +21,8 @@ var pickGoldens = []struct {
 }
 
 func TestPreviewPick(t *testing.T) {
-	out, errOut, status := runIn(t, "pick", "check")
+	// The layout check renders read with the sample values of {pick.<field>}.
+	out, errOut, status := runIn(t, "pick", "check", "--size", "40x10")
 	if out != "" || errOut != "" || status != 0 {
 		t.Errorf("check: stdout %q, stderr %q, status %d; want no output and status 0", out, errOut, status)
 	}

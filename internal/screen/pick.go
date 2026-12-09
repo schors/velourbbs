@@ -72,6 +72,20 @@ type PickArea struct {
 
 func (PickArea) seg() {}
 
+// Sample gives a with the values of the first text of p that gives a value to each {pick.<field>} of a,
+// and false when no text does (screen-render, section 3.4). p is nil only for an action without such values.
+func (p *PickSpec) Sample(a Action) (Action, bool) {
+	if len(a.PickRefs) == 0 {
+		return a, true
+	}
+	for _, t := range p.Texts {
+		if b, ok := a.Pick(t.Content); ok {
+			return b, true
+		}
+	}
+	return a, false
+}
+
 // Pick gives a with the values of the shown text c for each value {pick.<field>},
 // and false when such a value is empty: then the item is disabled (text-pick, section 7).
 func (a Action) Pick(c *Content) (Action, bool) {

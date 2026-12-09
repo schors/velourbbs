@@ -190,10 +190,13 @@ func (l *loader) pickTexts(u *unit, p *screen.PickSpec, fit bool) {
 		if fit && pickRows(c, p, u.s.Width.Min) > p.Rows {
 			l.errorf(u, at, false, "pick: text %q gives more than %d rows at width %d", path, p.Rows, u.s.Width.Min)
 		}
-		if link := c.Meta["link"]; link != "" {
+		if link, ok := c.Meta["link"]; ok {
 			err := content.CheckPath(link)
 			if err == nil {
-				_, err = l.content(link)
+				var lc *screen.Content
+				if lc, err = l.content(link); err == nil && lc == nil { // the errors are in the file of the link
+					err = fmt.Errorf("content file %q has errors", link)
+				}
 			}
 			if err != nil { // the text gives no value of {pick.link}: one error
 				l.errorf(u, at, false, "pick: text %q: link: %v", path, err)

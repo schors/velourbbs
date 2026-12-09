@@ -33,7 +33,8 @@ func NewSamples(m *Model) *Samples {
 	set := m.Sets[m.Config.Lang]
 	s := &Samples{sources: map[argRef]bool{}, links: map[argRef][]argRef{}}
 	add := func(from string, a screen.Action) {
-		if !a.Op.HasTarget() {
+		a, ok := set[from].Pick.Sample(a)
+		if !a.Op.HasTarget() || !ok {
 			return
 		}
 		s.actions = append(s.actions, sampleAction{from, a})

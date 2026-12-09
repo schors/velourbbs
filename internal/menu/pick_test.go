@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/schors/velourbbs/internal/bbs"
 	"github.com/schors/velourbbs/internal/screen"
 )
 
@@ -112,5 +113,60 @@ func TestChooseDay(t *testing.T) {
 	c := choose(p, day.Add(24*time.Hour), rand.New(rand.NewPCG(1, 2)), -1)
 	if a != b || a == c {
 		t.Errorf("day texts %d, %d, next day %d", a, b, c)
+	}
+}
+
+// The hours of a summer time change: each real hour has its own period, and the next hour
+// is the next period. With 2 texts, two hours in a row show two texts.
+func TestPeriodSummerTime(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Skip(err)
+	}
+	for _, start := range []time.Time{
+		time.Date(2026, 3, 29, 0, 30, 0, 0, time.UTC),  // 01:30 CET, then 03:30 CEST
+		time.Date(2026, 10, 25, 0, 30, 0, 0, time.UTC), // 02:30 CEST, then 02:30 CET
+	} {
+		a := period(screen.EveryHour, start.In(berlin))
+		b := period(screen.EveryHour, start.Add(time.Hour).In(berlin))
+		if b != a+1 {
+			t.Errorf("%v: periods %d and %d, want two periods in a row", start, a, b)
+		}
+		if periodText(2, a, 0) == periodText(2, b, 0) {
+			t.Errorf("%v: the same text in two hours in a row", start)
+		}
+	}
+	// An offset with 30 minutes: an hour starts at the minute 0 of the clock.
+	india := time.FixedZone("IST", 5*3600+1800)
+	if period(screen.EveryHour, time.Date(2026, 1, 1, 10, 59, 0, 0, india)) ==
+		period(screen.EveryHour, time.Date(2026, 1, 1, 11, 0, 0, 0, india)) {
+		t.Error("the hour does not start at the minute 0 of the clock")
+	}
+}
+
+// After a change of the language, "show" does not repeat the last text of the same screen.
+func TestPickLang(t *testing.T) {
+	pick := func() *screen.PickSpec {
+		p := texts(screen.EveryShow, 2)
+		for i := range p.Texts {
+			p.Texts[i].Content = &screen.Content{Title: p.Texts[i].Path}
+		}
+		return p
+	}
+	en, ru := &screen.Screen{Name: "main", Pick: pick()}, &screen.Screen{Name: "main", Pick: pick()}
+	m := &bbs.Model{}
+	m.Config.Zone = time.UTC
+	ss := &Session{m: m, t: &fakeTerm{}, rng: rand.New(rand.NewPCG(1, 2)), picked: map[string]string{}}
+	last := ss.pick(en).Title
+	for range 20 {
+		s := en
+		if last == en.Pick.Texts[0].Path {
+			s = ru
+		}
+		got := ss.pick(s).Title
+		if got == last {
+			t.Fatalf("text %q again after a change of the language", got)
+		}
+		last = got
 	}
 }

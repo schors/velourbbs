@@ -68,6 +68,7 @@ func TestPickErrors(t *testing.T) {
 			"content/daily/b.md":     "+++\nlink = \"x y\"\n+++\nText b.\n",
 			"content/daily/c.md":     strings.Repeat("Word ", 30) + "\n",
 			"content/daily/d.md":     "Text d.\n",
+			"content/daily/e.md":     "+++\nlink = \"\"\n+++\nText e.\n",
 			"content/bad/a.md":       "+++\nlink = \"broken.md\"\n+++\nText.\n",
 			"content/broken.md":      "+++\ntitle = \"B\"\n",
 			"content/empty/sub/x.md": "Not a text.\n",
@@ -77,7 +78,9 @@ func TestPickErrors(t *testing.T) {
 			`screens/a.bbt:2:8: pick: text "daily/a.md": link: content file "nope.md" does not exist`,
 			`screens/a.bbt:2:8: pick: text "daily/b.md": link: invalid content path "x y"`,
 			`screens/a.bbt:2:8: pick: text "daily/c.md" gives more than 2 rows at width 40`,
+			`screens/a.bbt:2:8: pick: text "daily/e.md": link: invalid content path ""`,
 			`screens/b.bbt:2:8: pick: dir: directory "empty" has no texts`,
+			`screens/c.bbt:2:8: pick: text "bad/a.md": link: content file "broken.md" has errors`,
 		},
 	}, {
 		name: "area and fields",

@@ -73,9 +73,11 @@ func screenLayout(m *bbs.Model, s *screen.Screen, term screen.Term, args map[str
 func screenArgs(m *bbs.Model) map[string]map[string]string {
 	out := map[string]map[string]string{}
 	samples := bbs.NewSamples(m)
-	var from string // the screen of the action
+	var from string           // the screen of the action
+	var pick *screen.PickSpec // the pick of the screen of the action
 	add := func(a screen.Action) {
-		if _, ok := out[a.Screen]; ok {
+		a, ok := pick.Sample(a)
+		if _, shown := out[a.Screen]; shown || !ok {
 			return
 		}
 		args := maps.Clone(a.Args)
@@ -107,7 +109,7 @@ func screenArgs(m *bbs.Model) map[string]map[string]string {
 		set := m.Sets[lang]
 		for _, name := range slices.Sorted(maps.Keys(set)) {
 			s := set[name]
-			from = name
+			from, pick = name, s.Pick
 			for _, it := range s.Items {
 				if it.Do.Op.HasTarget() {
 					add(it.Do)
