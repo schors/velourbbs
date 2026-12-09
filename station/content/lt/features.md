@@ -46,6 +46,9 @@ Failo ekranas gali rodyti pirminio kodo failo dalį ir eilučių numerius.
 Sąrašo ekranas rodo katalogo failus puslapiais: kiekvieno failo pavadinimą ir skaitymo laiką.
 Velour nuskaito katalogą paleidimo metu.
 
+Ekranas gali rodyti vieną katalogo tekstą: citatą arba trumpą pastabą su nuoroda į straipsnį.
+Tekstas keičiasi kiekvieną kartą, kai ekranas rodomas, kas valandą, kas dieną arba kas savaitę. Meniu punktas atidaro teksto straipsnį.
+
 ## ANSI menas
 
 `velourbbs art import` paverčia ANSI meną iš Moebius, icy_draw ir PabloDraw į Velour formatą.

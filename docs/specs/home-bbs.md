@@ -22,6 +22,7 @@ Lamp stays the example BBS of the guides ([example-style](example-style.md)).
 | `station/screens/` | The common screens, `screens.toml` and the screens of each language in `<lang>/`. |
 | `station/content/<lang>/features.md` | The features text (section 4). |
 | `station/content/<lang>/inside/` | The texts of the section Development (section 4). |
+| `station/content/<lang>/daily/` | The notes of the day of the menu (section 3). |
 | `station/content/<lang>/guide` | A relative symlink to `../../../docs/guide/<lang>`. It keeps one copy of the guides. |
 | `cmd/velourbbs/testdata/station/` | The golden cell dumps of section 5. |
 
@@ -85,6 +86,16 @@ Lamp stays the example BBS of the guides ([example-style](example-style.md)).
 - The reading screen `read` of Documentation and `inside-read` of Development show
   the argument `title` in their kicker: the name of the guide, `Velour` for the features text,
   or the name of the text of Development.
+- The menu shows a note of the day below the sections ([text-pick](text-pick.md)): `pick` with
+  `dir = "daily"`, `every = "day"`, `rows = 3` and `margin = [5, 2]`, after one empty row.
+  The row above the note has the kicker "Заметка дня" / "Note of the day" / "Dienos pastaba" in `gold`,
+  the title of the note in `ctl` and, at the right edge, `Enter` "Читать" / "Read" / "Skaityti".
+  So the note follows "Comment and the next entry" of the brandbook, section 6: the text is indented 3.
+- `content/<lang>/daily/` has one note for each text of Development: one fact of the text in at most 3 rows
+  at 80 columns. The front matter of a note has the `title` of its text in `inside` and the `link` to the text.
+  `Enter` opens the text in `inside-read`.
+- `inside-read` has the argument `from`: `menu` from the note, `inside` from the list.
+  Its `Esc` is "К разделам" / "To sections" / "Į skyrius" with `menu`, else "К списку" / "To list" / "Į sąrašą".
 - The screen `about` shows the repository address, the session and BBS fields
   and each `term.*` value that the probe detects. `session.online`, `bbs.sessions`
   and `bbs.uptime` are live fields ([live-screen](live-screen.md), section 3). `term.type` and `term.name` are
@@ -138,8 +149,12 @@ Lamp stays the example BBS of the guides ([example-style](example-style.md)).
 - The test compares the output of `velourbbs preview about --set session.lang=<lang>` with `--keys +2s`
   for each language at 80x24 and at 132x43 with 256 colours with its golden file
   `cmd/velourbbs/testdata/station/<lang>-about-live-<size>-256.dump`. It shows the ticks of the live fields.
+- The test compares the output of `velourbbs preview menu --set session.lang=<lang>` with `--keys ENTER,ESC`
+  for each language at 80x24 and at 132x43 with 256 colours with its golden file
+  `cmd/velourbbs/testdata/station/<lang>-menu-note-<size>-256.dump`. It shows the note of the day,
+  its text in `inside-read` and the menu again.
 - The test has no other cases.
 - The station tests use a guide fixture in place of `content/<lang>/guide`.
   An edit of `docs/guide/` does not change their result.
-- Tests check the same items in `screens/<lang>/` of each language, the guide symlinks
-  and the title of each reading item.
+- Tests check the same items in `screens/<lang>/` of each language, the guide symlinks,
+  the title of each reading item, and the title and the link of each note of the day.

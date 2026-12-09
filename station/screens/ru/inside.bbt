@@ -18,43 +18,43 @@ spread = 20
 [[item]]
 key = "1"
 do = "gosub inside-read"
-args = { file = "inside/go.md", title = "Go и библиотеки" }
+args = { file = "inside/go.md", title = "Go и библиотеки", from = "inside" }
 [[item]]
 key = "2"
 do = "gosub inside-read"
-args = { file = "inside/connect.md", title = "Подключение" }
+args = { file = "inside/connect.md", title = "Подключение", from = "inside" }
 [[item]]
 key = "3"
 do = "gosub inside-read"
-args = { file = "inside/telnet.md", title = "Telnet" }
+args = { file = "inside/telnet.md", title = "Telnet", from = "inside" }
 [[item]]
 key = "4"
 do = "gosub inside-read"
-args = { file = "inside/probe.md", title = "Распознавание терминала" }
+args = { file = "inside/probe.md", title = "Распознавание терминала", from = "inside" }
 [[item]]
 key = "5"
 do = "gosub inside-read"
-args = { file = "inside/output.md", title = "Вывод и ввод" }
+args = { file = "inside/output.md", title = "Вывод и ввод", from = "inside" }
 [[item]]
 key = "6"
 do = "gosub inside-read"
-args = { file = "inside/screens.md", title = "Экраны" }
+args = { file = "inside/screens.md", title = "Экраны", from = "inside" }
 [[item]]
 key = "7"
 do = "gosub inside-read"
-args = { file = "inside/texts.md", title = "Тексты и арт" }
+args = { file = "inside/texts.md", title = "Тексты и арт", from = "inside" }
 [[item]]
 key = "8"
 do = "gosub inside-read"
-args = { file = "inside/data.md", title = "Данные" }
+args = { file = "inside/data.md", title = "Данные", from = "inside" }
 [[item]]
 key = "9"
 do = "gosub inside-read"
-args = { file = "inside/deploy.md", title = "Выкладка" }
+args = { file = "inside/deploy.md", title = "Выкладка", from = "inside" }
 [[item]]
 key = "0"
 do = "gosub inside-read"
-args = { file = "inside/process.md", title = "Процесс" }
+args = { file = "inside/process.md", title = "Процесс", from = "inside" }
 [[item]]
 key = "ESC"
 do = "back"

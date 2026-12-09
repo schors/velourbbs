@@ -1,4 +1,5 @@
 +++
+pick = { dir = "daily", every = "day", rows = 3, margin = [5, 2] }
 [[effect]]
 do = "sweep"
 at = [1, 2, 108, 2]
@@ -16,6 +17,10 @@ do = "gosub inside"
 [[item]]
 key = "3"
 do = "gosub about"
+[[item]]
+key = "ENTER"
+do = "gosub inside-read"
+args = { file = "{pick.link}", title = "{pick.title}", from = "menu" }
 [[item]]
 key = "ESC"
 do = "back"
@@ -37,6 +42,9 @@ do = "logoff"
   {!gold}02{!} {!ameth}■{!}  {!ctl}Разработка{!} {!frame}{~.}{!} {!dim}Как устроен Velour и почему{!}  
 
   {!gold}03{!} {!gold}■{!}  {!ctl}О станции{!} {!frame}{~.}{!} {!dim}Немного о станции{!}  
+
+  {!gold}■  Заметка дня{!}  {!ctl}{pick.title}{!}{~}{#if item.ENTER}{!hi}Enter{!} {!ctl}Читать{!}{/if}  
+{>pick}
 {~}
   {!hi}1 2 3{!} {!ctl}Открыть{!}    {!hi}Esc{!} {!ctl}Ко входу{!}    {!hi}Q{!} {!ctl}Выход{!}{~}{!dim}{clock}{!}  
 
