@@ -40,7 +40,7 @@ The screens of this book and the ANSI files show the same text. Change both toge
 ## 1. Principles
 
 1. **Air instead of frames.** No boxes, no double lines. Structure comes from empty rows, one hairline and a shared left edge. One exception: the note of the day on the menu has side bars `│` in `frame`, with no top or bottom line.
-2. **Gold marks, grey reads.** Gold is kept for the name, the rule under a title, list markers and hot keys. Running text is warm grey.
+2. **Gold marks, grey reads.** Gold is kept for the name, the rule under a title, list markers, hot keys and the day of the day strip. Running text is warm grey.
 3. **One gem per section.** Each section owns one jewel colour, shown only as a small `■`. It is the only colour outside gold and grey.
 4. **One column on a fixed edge.** Content hangs from column 8 at 80 and column 14 at 132. The column is 64 cells wide at 80 and 104 at 132, for reading too. A wider terminal centers the column. A catalog at 132 puts a card beside the list.
 5. **Keys where the hand expects them.** The bottom row: paging on the left, `B` before `Пробел`; actions flush right. `Esc` always says where it leads.
@@ -127,8 +127,8 @@ Screens never name a colour. They name a role, and each role has one definition 
 
 | Role | Use | Truecolor | 256 | 16 | Mono |
 |---|---|---|---|---|---|
-| `gold` | Rules under titles, kickers, list markers, the signature line | `#b8902f` | 136 | 7 | normal |
-| `hi` | Hot keys, the name in the header, first letters, the selection mark | `#f2c14e` | 220 | 15 | bold |
+| `gold` | Rules under titles, kickers, list markers, the signature line, the day of the day strip | `#b8902f` | 136 | 7 | normal |
+| `hi` | Hot keys, the name in the header, first letters, the selection mark, the mark of the day strip | `#f2c14e` | 220 | 15 | bold |
 | `head` | Titles and headings in text | `#d4a94a` | 178 | 15 | bold |
 | `white` | The current section in the header | `#ffe08a` | 222 | 15 | bold |
 | `pick` | The selected entry | `#d4a94a` | 178 | 15 | bold |
@@ -212,7 +212,8 @@ A terminal has one font and one size. Hierarchy comes from role, position and a 
 | `∙` | The selection mark two columns left of an entry, list bullets, separators in meta |
 | `.....` | Dot leaders from an entry to its right column; `frame`, `gold` on the selected entry |
 | `│ ├─ └─` | Quote and code bars, the code tree, the side borders of the note of the day on the menu |
-| `█ ▀ ▄` | Logotype pixels only |
+| `█ ▀ ▄` | Logotype pixels; `█` also the day strip |
+| `▓ ░ ▒ ▲` | The day strip only |
 | `"` `-` `...` | Quotes, dash and ellipsis |
 
 ## 5. Grid
@@ -366,6 +367,16 @@ Paging keys on the left, `B` before `Пробел`; actions flush with the colum
 Each screen with a header shows the station time. It ends the key row, flush with the column's right edge, in `dim`, four spaces or more after the last key. Actions at the right edge stand just before it. Hours, minutes and seconds, then the zone: `21:40:07 UTC`. No date, no label. The clock ticks each second while the screen waits for a key.
 
 The entry has no clock. A screen whose keys leave no room for it has no clock either.
+
+### Day strip
+
+```text
+        Восход 09:15      Закат 16:09                              09:17
+        █████▓▓▓▓█████▓▓▓▓░░░░░░░░░░░░▒▒▒▒▒▒▒▒▒▒▒░░░░░░░░░░░░▒▒▒▒▒▒▒▒▒▒▒
+                                           ▲ 22:34 · Первый сон в шхерах
+```
+
+The day of a calendar from sunrise to sunrise ([calendar](../specs/calendar.md), section 10). Each pora takes the width of its length, so a winter day is narrow. Day poras in `gold`, night poras in `dim`, the mark in `hi`, the times and the pora name in `dim`. The mark moves while the screen waits for a key. The strip fills the column; it needs 24 cells.
 
 ### Comment and the next entry
 
@@ -1019,6 +1030,7 @@ The engine cannot show each element of this book yet. A screen of the home stati
 | The title with its rule above the meta | none yet |
 | The first letter in `hi` | none yet |
 | The plural forms of the numbers | none yet |
+| The day strip | [calendar](../specs/calendar.md), section 10 |
 
 ## Examples
 

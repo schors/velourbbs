@@ -4,7 +4,8 @@ This specification defines the screens settings file `screens/screens.toml`:
 each table and each key.
 Related parts: [bbt-format](bbt-format.md), [menu-nav](menu-nav.md),
 [telnet-term](telnet-term.md), [screen-render](screen-render.md), [bbs-toml](bbs-toml.md),
-[file-view](file-view.md), [session-fields](session-fields.md) and [session-language](session-language.md).
+[file-view](file-view.md), [session-fields](session-fields.md), [session-language](session-language.md)
+and [calendar](calendar.md).
 
 The [BBT guide](bbt-guide.md) teaches this specification. Keep the guide in sync:
 [bbt-guide](bbt-guide.md), section 3.
@@ -72,7 +73,8 @@ section 7.2, or to a reference (below). The style tokens use the theme:
   `attr` is an attribute of [bbt-format](bbt-format.md), section 7.2.
   Examples: `"head"`, `"head bold underline"`.
 - The "base theme" is `normal = "7/0"`, `more = "15/0"`, `select = "0/7"`, the `md_*` styles of
-  [file-view](file-view.md), section 4, and the styles of `[theme.default]`.
+  [file-view](file-view.md), section 4, the `strip_*` styles of [calendar](calendar.md), section 10.3,
+  and the styles of `[theme.default]`.
   A style of `[theme.default]` replaces the style with the same name.
   A "name of the theme" is a name of the base theme.
   The effect of `normal` and `more`: [bbt-format](bbt-format.md), sections 6.2, 6.4 and 7.3.
@@ -143,8 +145,8 @@ with 16 colours, and `#004080/7 bold underline` in the light theme with 16 colou
 The front matter of a screen can have `[fields]` with the same rules ([bbt-format](bbt-format.md), section 3.2).
 
 - An alias matches `[a-z][a-z0-9_]*`. Each value is a string. The default `[fields]` is empty.
-- An alias cannot be `term`, `item`, `arg`, `file`, `meta`, `row`, `list`, `session`, `bbs`, `pick`, `in`, `and`, `or` or `not`.
-  `in` is the value token of [bbt-format](bbt-format.md), section 8.5.
+- The "reserved names" are `term`, `item`, `arg`, `file`, `meta`, `row`, `list`, `session`, `bbs`, `pick`, `in`, `and`, `or` and `not`.
+  `in` is the value token of [bbt-format](bbt-format.md), section 8.5. An alias cannot be a reserved name.
 - A field token with an alias is a field token with its path. So an alias to `arg.<name>`
   gives an argument of the screen ([bbt-format](bbt-format.md), section 8.5), an alias to a field
   of a file screen is valid only in a file screen ([file-view](file-view.md), section 3.4),
@@ -173,6 +175,24 @@ Each table `[lang.<code>]` makes `<code>` a language of the BBS
 
 - `<code>` and `[screen] lang` are language codes of [session-language](session-language.md), section 2.
 - `more` has the rules of `[screen] more`.
+
+### 3.6. `[calendar]`
+
+Each table `[calendar.<name>]` adds the calendar `<name>`: [calendar](calendar.md), section 3.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `files` | array of strings | — | Required. The definitions files, one for each language: paths under `screens/`. |
+| `lang` | string | — | The language when the calendar has no file of the session language: [calendar](calendar.md), section 5. |
+| `place` | array of 2 floats | the place of the files | `[latitude, longitude]` in degrees. North and east are positive. |
+| `zone` | string | the zone of the files | The time zone of the calendar. |
+
+- `<name>` matches `[a-z][a-z0-9_]*`. It cannot be a reserved name (section 3.3).
+- A path of `files` has the rules of a `<path>` of [file-view](file-view.md), section 2, under `screens/`.
+  Example: `"ladoga.json"` is `screens/ladoga.json`.
+- `lang` is a language code ([session-language](session-language.md), section 2) of a file of `files`.
+- The latitude is from −65 to 65. The longitude is from −180 to 180.
+- `zone` has the rules of `[screen] zone` (section 3.1), without `"Local"`.
 
 ## 4. Example
 
@@ -206,6 +226,10 @@ w = "term.cols"
 
 [menu]
 start = "welcome"
+
+[calendar.ladoga]
+files = ["ladoga.json"]
+lang = "ru"
 ```
 
 ## 5. Code

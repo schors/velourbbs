@@ -33,7 +33,7 @@ the online time, the BBS name, the version, the open sessions, the server time a
 - A list screen takes the values at step 1 of [menu-nav](menu-nav.md), section 5.3,
   for the page size ([list-view](list-view.md), section 7). It takes them again for each page
   at step 3. A cursor move on the same list page keeps them.
-- A tick of a live page takes the values again only for its slots ([live-screen](live-screen.md), section 4).
+- A tick of a live page takes the values again only for its slots and its strip areas ([live-screen](live-screen.md), section 4).
   The conditions and the other fields keep the values of the show.
 
 ## 3. Values
@@ -81,7 +81,8 @@ the online time, the BBS name, the version, the open sessions, the server time a
 ## 4. `velourbbs preview`
 
 `velourbbs preview` has no connection. It takes these values at the start.
-A wait of `--keys` moves `session.online`, `bbs.time` and `bbs.uptime` ([live-screen](live-screen.md), section 7):
+A wait of `--keys` moves `session.online`, `bbs.time`, `bbs.uptime` and the instant of a calendar
+([live-screen](live-screen.md), section 7, [calendar](calendar.md), section 11):
 
 | Field | Value |
 |---|---|
