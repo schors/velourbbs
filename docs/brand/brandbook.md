@@ -39,7 +39,7 @@ The screens of this book and the ANSI files show the same text. Change both toge
 
 ## 1. Principles
 
-1. **Air instead of frames.** No boxes, no double lines. Structure comes from empty rows, one hairline and a shared left edge.
+1. **Air instead of frames.** No boxes, no double lines. Structure comes from empty rows, one hairline and a shared left edge. One exception: the note of the day on the menu has side bars `│` in `frame`, with no top or bottom line.
 2. **Gold marks, grey reads.** Gold is kept for the name, the rule under a title, list markers and hot keys. Running text is warm grey.
 3. **One gem per section.** Each section owns one jewel colour, shown only as a small `■`. It is the only colour outside gold and grey.
 4. **One column on a fixed edge.** Content hangs from column 8 at 80 and column 14 at 132. The column is 64 cells wide at 80 and 104 at 132, for reading too. A wider terminal centers the column. A catalog at 132 puts a card beside the list.
@@ -211,7 +211,7 @@ A terminal has one font and one size. Hierarchy comes from role, position and a 
 | `■` | Gems: sections, unread entries, kickers |
 | `∙` | The selection mark two columns left of an entry, list bullets, separators in meta |
 | `.....` | Dot leaders from an entry to its right column; `frame`, `gold` on the selected entry |
-| `│ ├─ └─` | Quote and code bars, the code tree |
+| `│ ├─ └─` | Quote and code bars, the code tree, the side borders of the note of the day on the menu |
 | `█ ▀ ▄` | Logotype pixels only |
 | `"` `-` `...` | Quotes, dash and ellipsis |
 

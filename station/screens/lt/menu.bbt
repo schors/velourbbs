@@ -44,7 +44,7 @@ do = "logoff"
   {!gold}03{!} {!gold}■{!}  {!ctl}Apie stotį{!} {!frame}{~.}{!} {!dim}Šiek tiek apie stotį{!}  
 
   {!gold}■  Dienos pastaba{!}  {!ctl}{pick.title}{!}{~}{#if item.ENTER}{!hi}Enter{!} {!ctl}Skaityti{!}{/if}  
-     {>pick}  
+  {!frame}│{!}  {>pick}  {!frame}│{!}  
 {~}
   {!hi}1 2 3{!} {!ctl}Atidaryti{!}    {!hi}Esc{!} {!ctl}Į pradžią{!}    {!hi}Q{!} {!ctl}Išeiti{!}{~}{!dim}{clock}{!}  
 
