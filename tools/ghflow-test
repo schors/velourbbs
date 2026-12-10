@@ -149,7 +149,7 @@ has "$T/err" "HTTP 422: Validation Failed; line must be part of the diff; x"
 
 name="new block links the parent and the blockers"
 reset
-respond POST /issues 201 '{"number":12,"id":1200}'
+respond POST /issues 201 '{"number":12,"id":1200,"html_url":"https://github.com/o/r/issues/12"}'
 respond POST /issues/10/sub_issues 201 '{}'
 respond POST /issues/10/dependencies/blocked_by 201 '{}'
 respond GET /issues/11 200 '{"id":1100}'
@@ -161,7 +161,7 @@ has "$LOG" '"labels":["block","todo"]'
 has "$LOG" '{"sub_issue_id":1200}'
 has "$LOG" "POST /issues/10/dependencies/blocked_by"
 has "$LOG" '{"issue_id":1200}'
-has "$T/err" "created #12"
+has "$T/err" "created #12 https://github.com/o/r/issues/12"
 has "$LOG" "POST /issues/12/dependencies/blocked_by"
 has "$LOG" '{"issue_id":1100}'
 
@@ -275,6 +275,22 @@ run body 4 <<<$'Agent: Other\n\nNew.'
 ok
 has "$LOG" '{"body":"Agent: Test Model 1\n\nNew."}'
 
+name="body keeps the Closes line of the old body"
+reset
+respond GET /issues/4 200 '{"body":"Agent: Other\n\nOld.\n\nCloses #3"}'
+respond PATCH /issues/4 200 '{}'
+run body 4 <<<"New."
+ok
+has "$LOG" '{"body":"Agent: Test Model 1\n\nNew.\n\nCloses #3"}'
+
+name="body does not add a Closes line when the new body has one"
+reset
+respond GET /issues/4 200 '{"body":"Agent: Other\n\nOld.\n\nCloses #3"}'
+respond PATCH /issues/4 200 '{}'
+run body 4 <<<$'New.\n\nCloses #3'
+ok
+has "$LOG" '{"body":"Agent: Test Model 1\n\nNew.\n\nCloses #3"}'
+
 name="title refuses an issue with no marker"
 reset
 respond GET /issues/4 200 '{"body":"A post of a human."}'
@@ -350,7 +366,7 @@ REVIEW='{"model":"Reviewer 2","position":"Script","summary":"Two findings.",
 
 name="review puts findings on diff lines inline, others in the body"
 reset
-respond GET /pulls/8 200 "{\"head\":{\"sha\":\"$HEAD_SHA\"}}"
+respond GET /pulls/8 200 "{\"head\":{\"sha\":\"$HEAD_SHA\",\"ref\":\"GH-5-test\"}}"
 respond GET '/pulls/8/files?per_page=100&page=1' 200 \
   '[{"filename":"a.sh","patch":"@@ -1,3 +1,3 @@\n x\n-old\n+y\n z"}]'
 respond POST /pulls/8/reviews 200 '{"html_url":"u"}'
@@ -363,9 +379,28 @@ has "$LOG" '"comments":[{"path":"a.sh","line":2,"side":"RIGHT","body":"Agent: Re
 has "$LOG" '- `a.sh:40`: Bug B.'
 has "$LOG" '- General C.'
 
+name="review compares the PR branch, not HEAD of the current folder"
+reset
+respond GET /pulls/8 200 "{\"head\":{\"sha\":\"$HEAD_SHA\",\"ref\":\"GH-5-test\"}}"
+respond GET '/pulls/8/files?per_page=100&page=1' 200 '[]'
+respond POST /pulls/8/reviews 200 '{"html_url":"u"}'
+git checkout -q -b other
+git commit -q --allow-empty -m other
+run review 8 <<<"$REVIEW"
+ok
+git checkout -q GH-5-test
+git branch -q -D other
+
 name="review refuses a stale head"
 reset
-respond GET /pulls/8 200 '{"head":{"sha":"0123"}}'
+respond GET /pulls/8 200 '{"head":{"sha":"0123","ref":"GH-5-test"}}'
+run review 8 <<<"$REVIEW"
+refused
+has "$T/err" "not the PR head"
+
+name="review refuses a PR branch that is not here"
+reset
+respond GET /pulls/8 200 "{\"head\":{\"sha\":\"$HEAD_SHA\",\"ref\":\"GH-9-gone\"}}"
 run review 8 <<<"$REVIEW"
 refused
 has "$T/err" "not the PR head"
@@ -509,6 +544,153 @@ has "$LOG" '{"name":"idea","color":"c5def5"'
 has "$LOG" "PATCH /labels/bug"
 has "$LOG" "DELETE /labels/good%20first%20issue"
 [[ $(git config core.hooksPath) == tools/hooks ]] || fail "core.hooksPath is not set"
+
+name="list with no label groups the open issues by status and priority"
+reset
+respond GET '/issues?state=open&per_page=100&page=1' 200 '[
+  {"number":7,"title":"G","labels":[{"name":"idea"},{"name":"backlog"},{"name":"p2"}]},
+  {"number":3,"title":"C","labels":[{"name":"one-shot"},{"name":"progress"}]},
+  {"number":9,"title":"D","labels":[{"name":"block"},{"name":"todo"}]},
+  {"number":4,"title":"I","labels":[{"name":"bug"}]},
+  {"number":8,"title":"B","labels":[{"name":"one-shot"},{"name":"review"}]},
+  {"number":6,"title":"H","labels":[{"name":"idea"},{"name":"backlog"}]},
+  {"number":10,"title":"PR","labels":[],"pull_request":{}},
+  {"number":2,"title":"F","labels":[{"name":"idea"},{"name":"backlog"},{"name":"p1"}]}]'
+run list
+ok
+printf '%s\n' "review:" "  #8 [one-shot, review] B" "progress:" "  #3 [one-shot, progress] C" \
+  "todo:" "  #9 [block, todo] D" "backlog p1:" "  #2 [idea, backlog, p1] F" \
+  "backlog p2:" "  #7 [idea, backlog, p2] G" "backlog no priority:" "  #6 [idea, backlog] H" \
+  "inbox:" "  #4 [bug] I" >"$T/want"
+diff -u "$T/want" "$T/out" >/dev/null || fail "output: $(diff -u "$T/want" "$T/out")"
+
+# cleanup: a main checkout with .ai/, worktrees and folders. The stub git skips fetch.
+REALGIT=$(command -v git)
+printf '#!/usr/bin/env bash\nfor a in "$@"; do [[ $a == fetch ]] && exit 0; done\nexec %q "$@"\n' \
+  "$REALGIT" >"$T/bin/git"
+chmod +x "$T/bin/git"
+M=$T/main
+git init -q -b main "$M"
+cd "$M" || exit 1
+git config user.name Test
+git config user.email test@example.com
+git remote add origin https://github.com/o/r.git
+printf '.ai/\n' >.gitignore
+git add .gitignore
+git commit -qm init
+for b in GH-21-done GH-22-dirty GH-23-open; do
+  git worktree add -q -b "$b" ".ai/worktrees/$b" main
+  git -C ".ai/worktrees/$b" commit -q --allow-empty -m "$b"
+  mkdir -p ".ai/issues/$b"
+done
+git merge -q --no-ff -m m1 GH-21-done
+git merge -q --no-ff -m m2 GH-22-dirty
+git update-ref refs/remotes/origin/main HEAD
+touch .ai/worktrees/GH-22-dirty/new-file
+mkdir -p .ai/issues/GH-24-old
+PULLS='[{"head":{"ref":"GH-21-done"},"merged_at":"t"},{"head":{"ref":"GH-22-dirty"},"merged_at":"t"},
+  {"head":{"ref":"GH-23-open"},"merged_at":null}]'
+cleanup_fixtures() {
+  reset
+  respond GET '/pulls?state=all&per_page=100&page=1' 200 "$PULLS"
+  respond GET /issues/21 200 '{"state":"closed","body":"Agent: M\n\nSource: #20\nParent: #19\n"}'
+  respond GET /issues/22 200 '{"state":"closed","body":"Agent: M\n\nParent: #19\n"}'
+  respond GET /issues/23 200 '{"state":"open","body":""}'
+  respond GET /issues/24 200 '{"state":"closed","body":""}'
+  respond GET /issues/20 200 '{"state":"open"}'
+  respond PATCH /issues/20 200 '{}'
+}
+
+name="cleanup removes merged issues, closes sources, stops on local changes"
+cleanup_fixtures
+run cleanup
+refused
+has "$T/out" "complete: #21 GH-21-done"
+has "$T/out" "closed source: #20"
+has "$T/out" "parent: #19"
+has "$T/out" "stopped: #22 GH-22-dirty"
+has "$T/out" "?? new-file"
+has "$T/out" "incomplete: #23 GH-23-open: the issue is open"
+has "$T/out" "folder only: #24 GH-24-old"
+has "$T/err" "cleanup --force <n>"
+has "$LOG" '{"state":"closed","state_reason":"completed"}'
+[[ ! -e .ai/worktrees/GH-21-done && ! -e .ai/issues/GH-21-done && ! -e .ai/issues/GH-24-old ]] ||
+  fail "the files of #21 or #24 are still here"
+! git show-ref -q --verify refs/heads/GH-21-done || fail "the branch GH-21-done is still here"
+[[ -e .ai/worktrees/GH-22-dirty/new-file && -d .ai/worktrees/GH-23-open && -d .ai/issues/GH-23-open ]] ||
+  fail "a stopped or open issue lost files"
+
+name="cleanup --force removes the issue with local changes"
+cleanup_fixtures
+run cleanup --force 22
+ok
+has "$T/out" "complete: #22 GH-22-dirty"
+hasnt "$T/out" "#23"
+[[ ! -e .ai/worktrees/GH-22-dirty && ! -e .ai/issues/GH-22-dirty ]] || fail "#22 is still here"
+! git show-ref -q --verify refs/heads/GH-22-dirty || fail "the branch GH-22-dirty is still here"
+
+name="cleanup of an issue with no local files closes its sources"
+cleanup_fixtures
+run cleanup 21
+ok
+has "$T/out" "complete: #21: no local files"
+has "$T/out" "closed source: #20"
+
+name="cleanup --force needs an issue number"
+cleanup_fixtures
+run cleanup --force
+refused
+nocall
+
+name="cleanup refuses a main checkout that is not on main"
+cleanup_fixtures
+git checkout -q -b other
+run cleanup
+refused
+has "$T/err" "not on main"
+nocall
+git checkout -q main
+
+# codex-review with a stub codex. Its arguments: exec -s read-only -o <report> <prompt>.
+CR=$(dirname "$GHFLOW")/codex-review
+cat >"$T/bin/codex" <<'STUB'
+#!/usr/bin/env bash
+if read -r _; then exit 9; fi # stdin must be closed
+printf '%s' "$6" >"$T_PROMPT"
+case $CODEX_MODE in
+  ok) printf '{"model":"Codex","position":"x","findings":[{"body":"b"}]}' >"$5" ;;
+  bad) printf 'not JSON' >"$5" ;;
+  *) exit "$CODEX_MODE" ;;
+esac
+STUB
+chmod +x "$T/bin/codex"
+printf 'Review it.\n' >"$T/brief"
+export T_PROMPT=$T/prompt
+runcr() {
+  CODEX_MODE=$1 "$CR" "$T/brief" "$T/report" <<<"input" >"$T/out" 2>"$T/err"
+  status=$?
+}
+
+name="codex-review closes stdin, passes the brief and checks the report"
+runcr ok
+ok
+has "$T/out" "1 findings in $T/report"
+has "$T_PROMPT" "Review it."
+
+name="codex-review refuses a report that is not JSON"
+runcr bad
+refused
+has "$T/err" "not review JSON"
+
+name="codex-review reports a timeout"
+runcr 124
+refused
+has "$T/err" "did not end in 30 minutes"
+
+name="codex-review reports a Codex failure"
+runcr 7
+refused
+has "$T/err" "exit 7"
 
 if ((fails)); then
   printf '%d test(s) failed\n' "$fails"

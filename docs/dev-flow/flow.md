@@ -3,7 +3,8 @@
 Read this file. Then read the file of the issue type and the templates that it names.
 
 The work runs on GitHub issues and pull requests (PRs) of `origin`.
-`tools/ghflow` does each GitHub call. `tools/ghflow help` lists its commands.
+`tools/ghflow` does each GitHub call; `gh` is not installed.
+`tools/ghflow help` lists its commands.
 
 ## 1. Issue types
 
@@ -22,7 +23,8 @@ The work runs on GitHub issues and pull requests (PRs) of `origin`.
   on each PR that changes their files.
 - A "gate" is a stop where the operator must reply before the work continues.
   Before the question, show in the chat, in Russian, the content that the operator
-  decides on. A link or a number is not content.
+  decides on. A link or a number is not content. Use plain words: say what changes
+  as the operator or a user sees it. Explain a project term in the same sentence, or omit it.
 - `/ticket <type> <description>` starts an issue. `/ticket <n>` continues it,
   also after the merge. `/ticket-cleanup` removes the local files of merged issues
   and the folders of closed issues with no worktree.
@@ -127,7 +129,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 `one-shot`, `docs` and `block` issues do this cycle. Their type file adds steps.
 
 1. Set `progress`. Gate 1, in the chat: show the plan or the researched solutions.
-   Interview the operator about the open questions. Name the reviewers (section 6).
+   Interview the operator about the open questions. State the reviewers (section 6);
+   do not ask about them.
    Post the accepted plan and the reviewers as an issue comment.
 2. Implement. Run the checks (section 8). Commit. Push the branch.
    Open the PR with `ghflow pr`. It adds `Closes #<n>`.
@@ -147,12 +150,15 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ## 6. AI reviews
 
 - Give each reviewer a position: what to check and from which view.
-  If a change affects security, changes a decision or has a large effect on the design,
-  propose more than one reviewer.
+  Use one reviewer: Codex for code, one Claude fact checker for texts.
+  Add a second one only with a position that the first does not cover:
+  security, a changed decision or a large effect on the design.
 - Brief: the worktree path, the command `git diff origin/main...HEAD`,
   the issue number (`ghflow show <n>`), the specification and the report format:
   `{"model", "position", "summary", "findings": [{"path", "line", "body"}]}`.
-  `line` is a line of the new file. Do not give your own conclusions.
+  `line` is a line of the new file. The reviewer writes the report
+  to `.ai/issues/GH-<n>-<slug>/review-<name>.json` and returns the path.
+  Do not give your own conclusions.
 - Ask each reviewer for defects only. A defect is a bug, or a break of
   the specification, of the `Acceptance` section, or of a rule in `AGENTS.md` or in this flow.
   A finding gives the place, the defect and a fix.
@@ -160,7 +166,9 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   also a report with no finding. The marker names the model of the reviewer.
   `ghflow review` posts the event `COMMENT` on the head SHA. A finding on a line
   of the diff is an inline comment. Other findings go into the review body.
-- Codex runs locally with `codex exec -s read-only`.
+- Run Codex in the worktree with `tools/codex-review <brief> <report>`, as one background
+  command. Its exit ends the wait. Do not poll. Codex has no network: put the issue text
+  (`ghflow show <n>`) into a file and name it in the brief.
 - A review is information. Only the merge accepts the work.
 
 ## 7. Intake

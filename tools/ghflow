@@ -27,7 +27,8 @@ Text input (a body) comes from stdin. Each post starts with the line
   new <type> <status> <title> [--parent <n> [--before <n>]] [--after <n>]...
                               create an issue; print its number; --before puts
                               the sub-issue before that sub-issue of the parent
-  list [<label>]...           list open issues with all these labels
+  list [<label>]...           list open issues with all these labels; with no label,
+                              list the open issues grouped by status and priority
   show <n> [--body]           show an issue or a PR, its comments and links;
                               --body prints only the raw body
   status <n> <status>         set the status label
@@ -35,7 +36,8 @@ Text input (a body) comes from stdin. Each post starts with the line
                               to the owner of the token)
   priority <n> <priority>     set the priority label (p1, p2, p3)
   close <n> <reason>          close an issue (completed, not_planned, duplicate) or a PR
-  body <n>                    replace the body of an agent post (a marker line in stdin is dropped)
+  body <n>                    replace the body of an agent post (a marker line in stdin is dropped;
+                              the "Closes #<n>" lines of the old body stay if stdin has none)
   title <n> <title>           replace the title of an issue or a PR whose body is an agent post
   comment <n>                 add a comment to an issue or a PR
   pr <n> <title>              open a PR from the current branch; adds "Closes #<n>"
@@ -45,6 +47,9 @@ Text input (a body) comes from stdin. Each post starts with the line
   reply <pr> <comment-id>     reply in a review thread
   check                       refuse private text from stdin
   check --push                the pre-push hook: check the pushed commits and the PR state
+  cleanup [--force <n> | <n>] remove the worktree, the branch and the folder of each merged
+                              issue in .ai/ (or of issue <n>); close its open sources;
+                              --force also removes local changes, after the operator confirms
   setup                       create the labels; set core.hooksPath to tools/hooks
 EOF
 }
@@ -199,7 +204,7 @@ cmd_new() {
     --arg t "$title" --arg b "$body" --arg ty "$type" --arg s "$status")
   n=$(jq -r .number <<<"$res")
   id=$(jq -r .id <<<"$res")
-  printf 'ghflow: created #%s\n' "$n" >&2
+  printf 'ghflow: created #%s %s\n' "$n" "$(jq -r .html_url <<<"$res")" >&2
   if [[ -n $parent ]]; then
     send POST "/issues/$parent/sub_issues" '{sub_issue_id: $id}' --argjson id "$id" >/dev/null
     send POST "/issues/$parent/dependencies/blocked_by" '{issue_id: $id}' --argjson id "$id" >/dev/null
@@ -218,6 +223,22 @@ cmd_new() {
 
 cmd_list() {
   local labels
+  if (($# == 0)); then
+    api_all "/issues?state=open&per_page=100" | jq -r '
+      def has(x): any(.[]; . == x);
+      [.[] | select(.pull_request | not) | [.labels[].name] as $l
+        | {n: .number, l: $l, t: .title,
+           g: (first(("review", "progress", "todo") as $s | select($l | has($s)) | $s)
+             // if $l | has("backlog")
+                then "backlog " + (first($l[] | select(test("^p[1-3]$"))) // "no priority")
+                else "inbox" end)}]
+      | sort_by(.n) as $all
+      | ("review", "progress", "todo", "backlog p1", "backlog p2", "backlog p3",
+         "backlog no priority", "inbox") as $g
+      | [$all[] | select(.g == $g)] | select(length > 0)
+      | "\($g):", (.[] | "  #\(.n) [\(.l | join(", "))] \(.t)")'
+    return
+  fi
   labels=$(printf '%s\n' "$@" | jq -R . | jq -sr 'map(select(. != "") | @uri) | join(",")')
   api_all "/issues?state=open&per_page=100&labels=$labels" |
     jq -r '.[] | select(.pull_request | not)
@@ -317,12 +338,17 @@ cmd_close() {
 
 cmd_body() {
   (($# == 1)) || die "usage: body <n>"
-  local n=$1 body issue
+  local n=$1 body issue closes
   num "$n"
   issue=$(api GET "/issues/$n")
   jq -e '(.body // "") | test("^Agent: ")' <<<"$issue" >/dev/null ||
     die "#$n has no agent marker: an agent edits only an agent post"
   body=$(sed '1{/^Agent: /{N;/\n$/d;s/^[^\n]*\n//}}' | post)
+  # A PR body keeps its "Closes #<n>" lines, so the merge closes the issue.
+  closes=$(jq -r '.body // ""' <<<"$issue" | grep -E '^Closes #[0-9]+$' || true)
+  if [[ -n $closes ]] && ! grep -qE '^Closes #[0-9]+$' <<<"$body"; then
+    body+=$'\n\n'"$closes"
+  fi
   scan "$body"
   send PATCH "/issues/$n" '{body: $b}' --arg b "$body" >/dev/null
 }
@@ -371,7 +397,7 @@ diff_lines() {
 
 cmd_review() {
   (($# == 1)) || die "usage: review <pr> (JSON on stdin)"
-  local pr=$1 in model head body comments
+  local pr=$1 in model pull head ref mine body comments
   num "$pr"
   in=$(cat)
   jq -e 'type == "object" and (.model | type == "string") and (.model | test("^[^\n]+$"))
@@ -379,9 +405,12 @@ cmd_review() {
     and all(.findings[]; (.body | type == "string"))' <<<"$in" >/dev/null 2>&1 ||
     die "bad review JSON"
   model=$(jq -r .model <<<"$in")
-  head=$(api GET "/pulls/$pr" | jq -r .head.sha)
-  [[ $(git rev-parse HEAD) == "$head" ]] ||
-    die "the local HEAD is not the PR head $head: push or pull first"
+  pull=$(api GET "/pulls/$pr")
+  head=$(jq -r .head.sha <<<"$pull")
+  ref=$(jq -r .head.ref <<<"$pull")
+  mine=$(git rev-parse -q --verify "refs/heads/$ref^{commit}") || mine=
+  [[ $mine == "$head" ]] ||
+    die "the local branch $ref is not the PR head $head: push or pull first"
   diff_lines "$pr" >"$tmp/lines"
   jq --rawfile lines "$tmp/lines" --arg model "$model" --arg head "$head" '
     def mark(t): "Agent: \($model)\n\n\(t)";
@@ -423,6 +452,89 @@ cmd_reply() {
   body=$(post)
   scan "$body"
   send POST "/pulls/$pr/comments/$id/replies" '{body: $b}' --arg b "$body" | jq -r .html_url
+}
+
+# cleanup_one N NAME PULLS FORCE: clean up issue N with the local name GH-<n>-<slug> (or "").
+# It uses $main and sets $stopped of cmd_cleanup.
+cleanup_one() {
+  local n=$1 name=$2 pulls=$3 force=$4 issue merged wt dir changes src p
+  wt=$main/.ai/worktrees/$name
+  dir=$main/.ai/issues/$name
+  issue=$(api GET "/issues/$n")
+  if [[ $(jq -r .state <<<"$issue") != closed ]]; then
+    printf 'incomplete: #%s %s: the issue is open\n' "$n" "$name"
+    return 0
+  fi
+  merged=$(jq --arg p "GH-$n-" 'any(.[]; (.head.ref | startswith($p)) and .merged_at != null)' <<<"$pulls")
+  if [[ $merged != true ]]; then
+    if [[ -n $name && -d $wt ]]; then
+      printf 'incomplete: #%s %s: closed with a worktree and no merged PR\n' "$n" "$name"
+    elif [[ -n $name ]]; then
+      rm -rf -- "$dir"
+      printf 'folder only: #%s %s: removed the folder\n' "$n" "$name"
+    fi
+    return 0
+  fi
+  if [[ -n $name ]]; then
+    changes=$(if [[ -d $wt ]]; then git -C "$wt" status --porcelain; fi
+      if git -C "$main" show-ref -q --verify "refs/heads/$name"; then
+        git -C "$main" log --oneline "origin/main..refs/heads/$name"
+      fi)
+    if [[ -n $changes && -z $force ]]; then
+      printf 'stopped: #%s %s: changes that are not in main:\n' "$n" "$name"
+      printf '%s\n' "$changes" | sed 's/^/    /'
+      stopped=1
+      return 0
+    fi
+    if [[ -d $wt ]]; then git -C "$main" worktree remove --force "$wt"; fi
+    if git -C "$main" show-ref -q --verify "refs/heads/$name"; then
+      git -C "$main" branch -q -D "$name"
+    fi
+    rm -rf -- "$dir"
+    printf 'complete: #%s %s: removed the worktree, the branch and the folder\n' "$n" "$name"
+  else
+    printf 'complete: #%s: no local files\n' "$n"
+  fi
+  for src in $(jq -r '.body // ""' <<<"$issue" | sed -n 's/^Source: #\([0-9][0-9]*\)$/\1/p'); do
+    if [[ $(api GET "/issues/$src" | jq -r .state) == open ]]; then
+      send PATCH "/issues/$src" '{state: "closed", state_reason: "completed"}' >/dev/null
+      printf 'closed source: #%s\n' "$src"
+    fi
+  done
+  p=$(jq -r '.body // ""' <<<"$issue" | sed -n 's/^Parent: #\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  if [[ -n $p ]]; then printf 'parent: #%s\n' "$p"; fi
+}
+
+cmd_cleanup() {
+  local force= main pulls name n stopped=0 names=()
+  if [[ ${1:-} == --force ]]; then
+    force=1
+    shift
+    (($# == 1)) || die "usage: cleanup --force <n>"
+  fi
+  (($# <= 1)) || die "usage: cleanup [--force <n> | <n>]"
+  [[ -z ${1:-} ]] || num "$1"
+  main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+  [[ $(git -C "$main" rev-parse --abbrev-ref HEAD) == main ]] || die "the main checkout is not on main"
+  [[ -z $(git -C "$main" status --porcelain) ]] || die "the main checkout has uncommitted changes"
+  git -C "$main" fetch -q origin
+  git -C "$main" merge -q --ff-only origin/main
+  while IFS= read -r name; do
+    [[ $name =~ ^GH-([0-9]+)-[A-Za-z0-9._-]+$ ]] || continue
+    [[ -z ${1:-} || ${BASH_REMATCH[1]} == "$1" ]] && names+=("$name")
+  done < <(for d in "$main"/.ai/worktrees/GH-* "$main"/.ai/issues/GH-*; do
+    [[ -d $d ]] && basename "$d"
+  done | sort -u)
+  pulls=$(api_all "/pulls?state=all&per_page=100")
+  if [[ -n ${1:-} && ${#names[@]} == 0 ]]; then
+    cleanup_one "$1" "" "$pulls" "$force"
+  fi
+  for name in "${names[@]}"; do
+    n=${name#GH-}
+    cleanup_one "${n%%-*}" "$name" "$pulls" "$force"
+  done
+  ((stopped == 0)) ||
+    die "stopped: show the changes to the operator; after a confirmation, run cleanup --force <n>"
 }
 
 # The pre-push hook. Stdin: "<local ref> <local sha> <remote ref> <remote sha>" lines.
@@ -506,7 +618,7 @@ main() {
   case $c in
     -h | --help | help) usage ;;
     check) if [[ ${1:-} == --push ]]; then R=$(repo); fi; cmd_check "$@" ;;
-    new | list | show | status | priority | close | body | title | comment | pr | review | threads | reply | setup)
+    new | list | show | status | priority | close | body | title | comment | pr | review | threads | reply | cleanup | setup)
       R=$(repo)
       "cmd_$c" "$@"
       ;;
