@@ -12,12 +12,14 @@ import (
 
 // Layout renders each screen of each screen set of m at each terminal of terms and gives
 // the layout warnings (screen-render, section 3.6). sv holds the session and BBS fields of velourbbs preview;
-// Layout sets session.lang. The warnings have no limit of screen.MaxFileDiags.
+// Layout sets session.lang and the values of the calendars at sv.Clock.
+// The warnings have no limit of screen.MaxFileDiags.
 func Layout(m *bbs.Model, terms []screen.Term, sv screen.SessionValues) screen.Diags {
 	args := screenArgs(m)
 	sd := bbt.NewSetDiags(m.Config.Langs)
 	for _, lang := range m.Config.Langs {
 		sv.Lang = lang
+		sv.Calendars = m.Config.CalendarValues(sv.Clock, lang)
 		set := m.Sets[lang]
 		var ds screen.Diags
 		for _, name := range slices.Sorted(maps.Keys(set)) {

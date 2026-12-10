@@ -1,5 +1,6 @@
-// Package calendar holds the calendars of a BBS: the sun times of a date
-// and the check of a place. It has no I/O and takes the time as a value.
+// Package calendar holds the calendars of a BBS: the definitions files and their checks,
+// the sun times, the date and the time of day, and the values of the fields.
+// It has no I/O and takes the instant as a value.
 // Specification: docs/specs/calendar.md.
 package calendar
 
@@ -117,11 +118,12 @@ func sunPosition(unix float64) (dec, ra, gmst float64) {
 	return dec, ra, gmst
 }
 
-// mod360 gives x modulo 360 in [0, 360).
+// mod360 gives x modulo 360 in [0, 360). The load computes the sun of each date of the range,
+// and math.Mod is slow.
 func mod360(x float64) float64 {
-	x = math.Mod(x, 360)
-	if x < 0 {
-		x += 360
+	x -= 360 * math.Floor(x/360)
+	if x >= 360 { // a rounding of a negative x near a multiple of 360
+		x = 0
 	}
 	return x
 }

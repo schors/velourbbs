@@ -231,7 +231,7 @@ func ownFields(table *map[string]string, root tomlcheck.Place, fields screen.Fie
 	if own == nil {
 		own = screen.Fields{}
 	}
-	maps.Copy(own, screen.NewFields(*table, root, errorf))
+	maps.Copy(own, screen.NewFields(*table, root, fields, errorf))
 	return own
 }
 

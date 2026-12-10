@@ -1,0 +1,55 @@
+term.type          string   -   -  xterm
+term.cols          integer  3   -  80
+term.rows          integer  3   -  24
+term.colors        integer  8   -  256
+term.name          string   -   -
+term.ambiguous     integer  1   -  1
+term.background    string   5   -
+term.bg_color      string   -   -
+file.title         string   -   -
+file.page          integer  -   -  1
+file.pages         integer  -   -  1
+file.last          boolean  -   -  true
+file.section       string   -   -
+file.minutes       integer  -   -  0
+list.page          integer  1   -  1
+list.pages         integer  1   -  1
+list.last          boolean  -   -  true
+list.empty         boolean  -   -  true
+session.ip         string   -   -  127.0.0.1
+session.theme      string   5   -  dark
+session.lang       string   2   -  en
+session.online     string   -   -  00:00:00
+bbs.name           string   -   -  Kind Brothers BBS
+bbs.version        string   -   -  dev
+bbs.sessions       integer  -   -  1
+bbs.time           string   -   -  2006-01-02 15:04:05
+bbs.uptime         string   -   -  00:00:00
+pick.title         string   -   -
+pick.link          string   -   -
+ladoga.date        string   43  -  За десять дней до Домашнего огня.
+ladoga.date_full   string   58  -  За десять дней до Домашнего огня, в лето 1254-е.
+ladoga.date_short  string   49  -  За 10 дн. до Домашнего огня · лето 1254
+ladoga.pora        string   26  -  Низкое солнце над заливом
+ladoga.pora_short  string   14  -  Низкое солнце
+ladoga.part        string   29  -  Второй предел низкого солнца
+ladoga.hour        string   16  -  11-й дневной час
+ladoga.hour_short  string   3   -  Д11
+ladoga.relative    string   37  -  Незадолго до заката
+ladoga.full        string   78  -  За десять дней до Домашнего огня, в лето 1254-е, при низком солнце.
+ladoga.sunrise     string   5   -  09:57
+ladoga.noon        string   5   -  13:00
+ladoga.sunset      string   5   -  16:03
+south.date         string   43  -  За десять дней до Домашнего огня.
+south.date_full    string   58  -  За десять дней до Домашнего огня, в лето 1254-е.
+south.date_short   string   49  -  За 10 дн. до Домашнего огня · лето 1254
+south.pora         string   26  -  Первый сон в шхерах
+south.pora_short   string   14  -  Первый сон
+south.part         string   29  -  Первый предел первого сна
+south.hour         string   16  -  4-й ночной час
+south.hour_short   string   3   -  Н04
+south.relative     string   37  -  Через три часа после заката
+south.full         string   78  -  За десять дней до Домашнего огня, в лето 1254-е, в первый сон.
+south.sunrise      string   5   -  05:48
+south.noon         string   5   -  12:59
+south.sunset       string   5   -  20:10

@@ -37,7 +37,7 @@ var (
 )
 
 func alias(name, path string) screen.Alias {
-	r, err := screen.NewAlias(name, path)
+	r, err := screen.NewAlias(name, path, nil)
 	if err != nil {
 		panic(err)
 	}

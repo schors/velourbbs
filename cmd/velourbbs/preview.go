@@ -16,6 +16,7 @@ import (
 
 	"github.com/schors/velourbbs/internal/bbs"
 	"github.com/schors/velourbbs/internal/bbt"
+	"github.com/schors/velourbbs/internal/calendar"
 	"github.com/schors/velourbbs/internal/config"
 	"github.com/schors/velourbbs/internal/content"
 	"github.com/schors/velourbbs/internal/key"
@@ -75,12 +76,16 @@ func preview(args []string, fsys fs.FS, stdout, stderr io.Writer) int {
 	var set termSet
 	argVals := map[string]string{} // the arguments of --set arg.<name>
 	given := map[string]bool{}     // the paths of --set
+	calSet := map[string]string{}  // the values of the fields of the calendars of --set
 	setValue := func(v string) error {
 		path, value, ok := strings.Cut(v, "=")
 		if ok {
 			given[path] = true
 			if set, err := setSession(&sv, path, value); set {
 				svSet[path] = true
+				return err
+			}
+			if set, err := setCalendar(calSet, path, value); set {
 				return err
 			}
 		}
@@ -151,6 +156,12 @@ func preview(args []string, fsys fs.FS, stdout, stderr io.Writer) int {
 	if ds.HasErrors() {
 		return exitError
 	}
+	for _, path := range slices.Sorted(maps.Keys(calSet)) {
+		if name, _, _ := strings.Cut(path, "."); m.Config.Calendars[name] == nil {
+			_, _ = fmt.Fprintf(stderr, "velourbbs preview: cannot set %q: no calendar %q\n", path, name)
+			return exitUsage
+		}
+	}
 	if !svSet["bbs.name"] {
 		sv.Name = m.Config.Name
 	}
@@ -190,13 +201,18 @@ func preview(args []string, fsys fs.FS, stdout, stderr io.Writer) int {
 		start := previewTime(m.Config.Zone)
 		t := &keysTerm{term: term, keys: keys, w: stdout, write: writePage, writeGrid: gridWriter(*view, term.Colors),
 			now: start}
-		values := func(*menu.Session) screen.SessionValues { return clockValues(sv, svSet, start, t.now) }
+		values := func(ss *menu.Session) screen.SessionValues {
+			v := clockValues(sv, svSet, start, t.now)
+			v.Calendars = calendarValues(m.Config, t.now, ss.Lang(), calSet)
+			return v
+		}
 		ss := menu.New(m, t, name, argVals, choice, sv.Lang, values)
 		ss.Seed(1, 2) // the output is the same at each run (live-screen, section 7)
 		return runKeys(t, ss, stderr)
 	}
 	cfg := m.Config
 	cfg.ThemeChoice = choice
+	sv.Calendars = calendarValues(cfg, previewTime(cfg.Zone), sv.Lang, calSet)
 	for p := range menu.Pages(cfg, s, term, argVals, sv, previewTime(cfg.Zone)) {
 		if err := writePage(stdout, p); err != nil {
 			_, _ = fmt.Fprintf(stderr, "velourbbs preview: %v\n", err)
@@ -244,6 +260,19 @@ func clockValues(sv screen.SessionValues, set map[string]bool, start, now time.T
 		sv.Uptime = screen.FormatDuration(now.Sub(start))
 	}
 	return sv
+}
+
+// calendarValues gives the values of the calendars of cfg at the instant at in the language lang
+// with the values set of --set by path (calendar, section 11).
+func calendarValues(cfg config.Config, at time.Time, lang string, set map[string]string) map[string]calendar.Values {
+	vs := cfg.CalendarValues(at, lang)
+	for path, v := range set {
+		name, f, _ := strings.Cut(path, ".")
+		cv := vs[name]
+		cv[slices.Index(calendar.FieldNames[:], f)] = v
+		vs[name] = cv
+	}
+	return vs
 }
 
 // argFiles loads the rows and the content files of each screen that the values of the arguments args
@@ -369,6 +398,9 @@ func checkSetValue(v string) error {
 		if set, err := setSession(&sv, path, value); set {
 			return err
 		}
+		if set, err := setCalendar(map[string]string{}, path, value); set {
+			return err
+		}
 	}
 	if err := setField(v, &term, &termSet{}, map[string]string{}); err != nil {
 		return err
@@ -461,7 +493,7 @@ func setField(v string, t *screen.Term, set *termSet, args map[string]string) er
 		return nil
 	}
 	return fmt.Errorf("cannot set %q: only term.type, term.colors, term.name, term.ambiguous, "+
-		"term.bg_color, term.background, arg.<name>, session.* and bbs.*", path)
+		"term.bg_color, term.background, arg.<name>, session.*, bbs.* and <calendar>.<field>", path)
 }
 
 // isRGB reports whether s is #rrggbb with hex digits in each case.
@@ -516,6 +548,21 @@ func setSession(sv *screen.SessionValues, path, value string) (bool, error) {
 		return true, fmt.Errorf("%s: %w", path, err)
 	}
 	*p = value
+	return true, nil
+}
+
+// setCalendar sets the field path of a calendar to value in set (calendar, section 11).
+// The value has the rules of a string field. preview checks the calendar after the load.
+// It reports whether path is a path of a field of a calendar.
+func setCalendar(set map[string]string, path, value string) (bool, error) {
+	name, f, _ := strings.Cut(path, ".")
+	if !screen.IsIdent(name) || screen.Reserved(name) || !slices.Contains(calendar.FieldNames[:], f) {
+		return false, nil
+	}
+	if err := screen.CheckValue(value); err != nil {
+		return true, fmt.Errorf("%s: %w", path, err)
+	}
+	set[path] = value
 	return true, nil
 }
 

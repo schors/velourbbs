@@ -36,6 +36,15 @@ func CleanValue(s string) []Grapheme {
 	return gs
 }
 
+// ValueWidth gives the cells of the value s after CleanValue.
+func ValueWidth(s string) int {
+	w := 0
+	for _, g := range CleanValue(s) {
+		w += g.Width
+	}
+	return w
+}
+
 // FitValue gives the graphemes of a fixed-width field of width cells (section 4.3).
 // It cuts the end of gs at a grapheme boundary. A wide grapheme that does not fit
 // becomes a space. It pads a short value with spaces on the right,

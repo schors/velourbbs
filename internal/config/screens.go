@@ -2,6 +2,7 @@ package config
 
 import (
 	"bytes"
+	"io/fs"
 	"maps"
 	"slices"
 	"strings"
@@ -65,12 +66,14 @@ type screensDoc struct {
 	Menu   struct {
 		Start *string `toml:"start"`
 	} `toml:"menu"`
+	Calendar map[string]calendarDoc `toml:"calendar"`
 }
 
-// parseScreens reads screens/screens.toml from data. The values of bbs.toml in the result are the defaults.
+// parseScreens reads screens/screens.toml from data and the definitions files of its calendars
+// from fsys. The values of bbs.toml in the result are the defaults.
 // An unknown key is an error (screens-toml, section 2).
-// It gives at most screen.MaxFileDiags diagnostics (screen-render, section 3.1).
-func parseScreens(data []byte) (Config, screen.Diags) {
+// It gives at most screen.MaxFileDiags diagnostics of each file (screen-render, section 3.1).
+func parseScreens(data []byte, fsys fs.FS) (Config, screen.Diags) {
 	cfg := Config{
 		Layout: defaultLayout, Lang: defaultLang, Time: defaultTime, Zone: time.Local, Start: "main",
 		StartPos: tomlcheck.Pos{Line: 1, Col: 1}, ThemeChoice: ThemeDark, Telnet: defaultTelnet, Limits: defaultLimits,
@@ -128,8 +131,11 @@ func parseScreens(data []byte) (Config, screen.Diags) {
 		}
 	}
 	theme(&cfg, d, root, errorf)
-	cfg.Fields = screen.NewFields(d.Fields, root, errorf)
-	return cfg, fd.Diags
+	cals, fields, cds := calendars(d.Calendar, root, fsys, errorf)
+	cfg.Calendars = cals
+	cfg.Fields = screen.NewFields(d.Fields, root, fields, errorf)
+	maps.Copy(cfg.Fields, fields)
+	return cfg, append(fd.Diags, cds...)
 }
 
 // errorFunc reports an error at a position of the document.

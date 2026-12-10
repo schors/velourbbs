@@ -38,7 +38,7 @@ func page(t *testing.T, files map[string]string, cols, rows int) (*screen.Screen
 		fsys["screens/"+n] = &fstest.MapFile{Data: []byte(data)}
 	}
 	fields := screen.Fields{}
-	clock, err := screen.NewAlias("clock", `bbs.time live "15:04:05"`)
+	clock, err := screen.NewAlias("clock", `bbs.time live "15:04:05"`, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

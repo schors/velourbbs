@@ -317,6 +317,7 @@ func (s *Server) values(ss *menu.Session) screen.SessionValues {
 		Name: cfg.Name, Version: s.version, Sessions: s.openSessions(),
 		Time: now.In(cfg.Zone).Format(cfg.Time), Uptime: screen.FormatDuration(now.Sub(s.started)),
 		Clock: now.In(cfg.Zone), Layout: cfg.Time, MaxConns: cfg.Limits.MaxConns,
+		Calendars: cfg.CalendarValues(now, ss.Lang()),
 	}
 }
 

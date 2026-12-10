@@ -1,0 +1,19 @@
++++
+[[item]]
+key = "S"
+do = "goto south"
+[[item]]
+key = "G"
+do = "logoff"
++++
+date        {ladoga.date}|
+date_full   {ladoga.date_full}|
+date_short  {ladoga.date_short live}|
+pora        {pora}|
+pora_short  {ladoga.pora_short live}|
+part        {ladoga.part live}|
+hour        {ladoga.hour}|
+hour_short  {ladoga.hour_short live}|
+relative    {ladoga.relative live}|
+full        {ladoga.full}|
+sun         {ladoga.sunrise} {ladoga.noon live} {ladoga.sunset}|

@@ -11,7 +11,7 @@ import (
 
 // A field token in art can have the live mark (art-format, section 4, and live-screen, section 3).
 func TestLiveFields(t *testing.T) {
-	clock, err := screen.NewAlias("clock", `bbs.time live "15:04"`)
+	clock, err := screen.NewAlias("clock", `bbs.time live "15:04"`, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,6 +12,7 @@ import (
 	// (screens-toml, section 3.1).
 	_ "time/tzdata"
 
+	"github.com/schors/velourbbs/internal/calendar"
 	"github.com/schors/velourbbs/internal/i18n"
 	"github.com/schors/velourbbs/internal/screen"
 	"github.com/schors/velourbbs/internal/term"
@@ -58,6 +59,8 @@ type Config struct {
 	Name string
 	// Store is the table [store] (bbs-toml, section 3.4).
 	Store Store
+	// Calendars maps the name of each calendar to the calendar (calendar, section 3).
+	Calendars map[string]*calendar.Calendar
 
 	// dark and light map each term.colors to its dark theme and its light theme.
 	dark, light map[int]map[string]screen.Style
@@ -92,6 +95,19 @@ func (c Config) MoreText(lang string) string {
 		return *c.More
 	}
 	return i18n.Text(lang, i18n.More)
+}
+
+// CalendarValues gives the values of the fields of each calendar at the instant at
+// in the session language lang (calendar, sections 5 and 9).
+func (c Config) CalendarValues(at time.Time, lang string) map[string]calendar.Values {
+	if len(c.Calendars) == 0 {
+		return nil
+	}
+	vs := make(map[string]calendar.Values, len(c.Calendars))
+	for name, cal := range c.Calendars {
+		vs[name] = cal.Values(at, lang)
+	}
+	return vs
 }
 
 // The names of the settings files in the BBS directory and in the diagnostics.
@@ -131,7 +147,7 @@ func Load(fsys fs.FS) (Config, screen.Diags) {
 	} else if err != nil {
 		ds.Errorf(ScreensFile, 1, 1, "%v", err)
 	}
-	cfg, sds := parseScreens(data)
+	cfg, sds := parseScreens(data, fsys)
 	hds := parseHost(host, &cfg)
 	ds = append(ds, sds...)
 	ds = append(ds, hds...)

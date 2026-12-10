@@ -18,7 +18,7 @@ func TestLiveAliases(t *testing.T) {
 		`c = 'bbs.time live ""'`,
 		`d = 'bbs.time "15:04"'`,
 	}, "\n")
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	want := []string{
 		`screens/screens.toml:4:5: fields: alias "a": "foo" after the path "bbs.time" is not the live mark`,
 		`screens/screens.toml:5:5: fields: alias "b": layout "15:04" on "bbs.uptime": only bbs.time takes a layout`,
