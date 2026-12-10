@@ -133,14 +133,26 @@ func eachDate(f func(n, year int) error) error {
 }
 
 // checkRange checks that each date of the range has its phrases (section 4.3):
-// formatting.numbers has the number of each date.
+// formatting.numbers has the number of each date, and a template of day_text without a number
+// has no placeholder of a number.
 func (d *Defs) checkRange() error {
+	var numArg [numKinds]string // the first placeholder of a number of each template of day_text
+	for k, t := range d.day {
+		for _, p := range placeholders(t) {
+			if p == "cardinal" || p == "days_word" || p == "ordinal" {
+				numArg[k] = p
+				break
+			}
+		}
+	}
 	return eachDate(func(n, year int) error {
 		h, o := d.anchor(n, year)
-		if _, num := dayKind(h, o); num > 0 {
-			if _, ok := d.numbers[num]; !ok {
-				return fmt.Errorf("formatting.numbers: no number %d for %s", num, dateOf(n))
-			}
+		k, num := dayKind(h, o)
+		switch _, ok := d.numbers[num]; {
+		case num > 0 && !ok:
+			return fmt.Errorf("formatting.numbers: no number %d for %s", num, dateOf(n))
+		case num == 0 && numArg[k] != "":
+			return fmt.Errorf("formatting.day_phrases.%s: no value of {%s} for %s", kindNames[k], numArg[k], dateOf(n))
 		}
 		return nil
 	})

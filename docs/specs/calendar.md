@@ -135,6 +135,7 @@ Another value names a rule that the host does not know, so it is an error.
 The host checks each file as the generator checks it ([LC], section 10, and [LT], section 16,
 for the parts that the host reads):
 
+- An object has each key once.
 - Each key of section 4.2 exists and has its JSON type. A text is a non-empty string.
 - `holidays` is not empty. Each `id` is unique. `month` and `day` give a date of a common year,
   so 29 February is an error. Two holidays cannot have the same date.

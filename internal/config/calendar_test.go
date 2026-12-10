@@ -178,6 +178,11 @@ func TestCalendarErrors(t *testing.T) {
 				v["holidays"].([]any)[2].(map[string]any)["day"] = json.Number("14")
 			})},
 			"screens/ladoga-en.json:1:1: holidays[2].day: differs from screens/ladoga.json"},
+		{"NaN", "[calendar.ladoga]\nfiles = [\"ladoga.json\"]\nplace = [nan, 30]\n", map[string][]byte{"ladoga.json": ru},
+			"screens/screens.toml:3:9: calendar.ladoga.place: the latitude NaN is out of the range from -65 to 65"},
+		{"size", "[calendar.ladoga]\nfiles = [\"ladoga.json\"]\n",
+			map[string][]byte{"ladoga.json": append(ru, bytes.Repeat([]byte(" "), screen.MaxFileBytes+1-len(ru))...)},
+			`screens/screens.toml:2:10: calendar.ladoga.files[0]: file "ladoga.json": file is over 1048576 bytes`},
 		{"two files", "[calendar.ladoga]\nfiles = [\"ladoga.json\", \"ladoga-en.json\"]\nlang = \"en\"\n",
 			map[string][]byte{"ladoga.json": ru, "ladoga-en.json": en}, ""},
 	} {
@@ -189,6 +194,38 @@ func TestCalendarErrors(t *testing.T) {
 		if tt.want != "" && !strings.HasPrefix(tt.want, "screens/screens.toml") && !ds.HasErrors() {
 			t.Errorf("%s: no error", tt.name)
 		}
+	}
+}
+
+func TestCalendarAllErrors(t *testing.T) {
+	// Screen-render, section 3.1: the check reports each error. An error in a file keeps the errors
+	// of the keys, one file gives its errors once, and an alias to a calendar with an error gives no error.
+	bad := ladoga(t, func(v map[string]any) { v["schema_version"] = "5.0.0" })
+	_, ds := Load(calendarFS(`[fields]
+p = "b.pora live"
+
+[calendar.a]
+files = ["nope.json"]
+lang = "RU"
+place = [70, 30]
+zone = "Local"
+
+[calendar.b]
+files = ["bad.json"]
+
+[calendar.c]
+files = ["bad.json"]
+`, map[string][]byte{"bad.json": bad}))
+	want := []string{
+		`screens/bad.json:1:1: schema_version: version "5.0.0" is not 4.x`,
+		`screens/screens.toml:5:10: calendar.a.files[0]: no file "nope.json"`,
+		`screens/screens.toml:6:8: calendar.a.lang: invalid language code "RU"`,
+		"screens/screens.toml:7:9: calendar.a.place: the latitude 70 is out of the range from -65 to 65",
+		`screens/screens.toml:8:8: calendar.a.zone: unknown time zone "Local"`,
+	}
+	ds.Sort()
+	if got := messages(ds); !slices.Equal(got, want) {
+		t.Errorf("messages:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 

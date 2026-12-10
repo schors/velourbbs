@@ -54,6 +54,11 @@ func decode(data []byte) (any, *Error) {
 		line, col := position(data, at)
 		return nil, &Error{line, col, se.Error()}
 	}
+	if p, err := duplicateKey(json.NewDecoder(bytes.NewReader(raw)), ""); err != nil {
+		return nil, &Error{1, 1, err.Error()}
+	} else if p != "" {
+		return nil, &Error{1, 1, p + ": duplicate key"}
+	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.UseNumber()
 	var v any
@@ -61,6 +66,44 @@ func decode(data []byte) (any, *Error) {
 		return nil, &Error{1, 1, err.Error()}
 	}
 	return v, nil
+}
+
+// duplicateKey reads the next JSON value of dec at the JSON path path (section 4.3).
+// It gives the path of the first key that repeats a key of its object, else "".
+func duplicateKey(dec *json.Decoder, path string) (string, error) {
+	t, err := dec.Token()
+	if err != nil {
+		return "", err
+	}
+	switch t {
+	case json.Delim('{'):
+		seen := map[string]bool{}
+		for dec.More() {
+			t, err := dec.Token()
+			if err != nil {
+				return "", err
+			}
+			k, _ := t.(string)
+			p := join(path, k)
+			if seen[k] {
+				return p, nil
+			}
+			seen[k] = true
+			if d, err := duplicateKey(dec, p); d != "" || err != nil {
+				return d, err
+			}
+		}
+	case json.Delim('['):
+		for i := 0; dec.More(); i++ {
+			if d, err := duplicateKey(dec, elem(path, i)); d != "" || err != nil {
+				return d, err
+			}
+		}
+	default:
+		return "", nil
+	}
+	_, err = dec.Token() // the end of the object or the array
+	return "", err
 }
 
 // position gives the 1-based row and column of the byte at in data. The column counts code points.

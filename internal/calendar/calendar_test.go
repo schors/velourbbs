@@ -215,3 +215,23 @@ func TestWidths(t *testing.T) {
 		}
 	}
 }
+
+func TestWidthsJoin(t *testing.T) {
+	// Section 9: a grapheme can join the short phrase of a pora with the text before it,
+	// so the widest phrase alone does not give the widest full field.
+	// The width of this test makes one cell of "xy".
+	width := func(s string) int { return utf8.RuneCountInString(s) - strings.Count(s, "xy") }
+	p, moscow := Place{59.95, 31.04}, loadZone(t, "Europe/Moscow")
+	d := *loadDefs(t)
+	d.tpl.full = "{day_text} x{pora_short_phrase}"
+	for i := range d.poras {
+		for j := range d.poras[i] {
+			d.poras[i][j].shortPhrase = "zzzz"
+		}
+	}
+	want := New([]*Defs{&d}, "ru", p, moscow).Widths(width)[FieldFull]
+	d.poras[0][0].shortPhrase = "yzzz" // 4 cells alone, 3 cells after "x"
+	if got := New([]*Defs{&d}, "ru", p, moscow).Widths(width)[FieldFull]; got != want {
+		t.Errorf("full: width %d, want %d", got, want)
+	}
+}

@@ -2,6 +2,7 @@ package calendar
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -199,8 +200,7 @@ func (c *Calendar) Widths(width func(string) int) [NumFields]int {
 	var w [NumFields]int
 	upd := func(f Field, s string) { w[f] = max(w[f], width(s)) }
 	for _, d := range c.files {
-		// The widest short phrase of a pora gives the widest <name>.full of a date.
-		phrase, pw := "", -1
+		var phrases []string // the short phrases of the poras, each once
 		for _, ps := range d.poras {
 			for _, p := range ps {
 				upd(FieldPora, p.name)
@@ -208,8 +208,8 @@ func (c *Calendar) Widths(width func(string) int) [NumFields]int {
 				for part := 1; part <= 3; part++ {
 					upd(FieldPart, d.part(p, part))
 				}
-				if n := width(p.shortPhrase); n > pw {
-					phrase, pw = p.shortPhrase, n
+				if !slices.Contains(phrases, p.shortPhrase) {
+					phrases = append(phrases, p.shortPhrase)
 				}
 			}
 		}
@@ -238,8 +238,11 @@ func (c *Calendar) Widths(width func(string) int) [NumFields]int {
 			upd(FieldDate, t.text)
 			upd(FieldDateFull, t.fullText)
 			upd(FieldDateShort, t.short)
-			upd(FieldFull, fill(d.tpl.full, "day_text", t.dayText, "year_phrase", t.yearPhrase,
-				"pora_short_phrase", phrase))
+			// A grapheme can join texts across a placeholder, so each pora gives its own width.
+			for _, p := range phrases {
+				upd(FieldFull, fill(d.tpl.full, "day_text", t.dayText, "year_phrase", t.yearPhrase,
+					"pora_short_phrase", p))
+			}
 			return nil
 		})
 	}

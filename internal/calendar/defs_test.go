@@ -133,6 +133,12 @@ func TestParseErrors(t *testing.T) {
 		{"period text", func(v map[string]any) { set(v, "time.periods.night", "letter", nil) }, "time.periods.night.letter: missing"},
 		{"events", func(v map[string]any) { set(v, "time.event_names", "sunset", nil) }, "time.event_names.sunset: missing"},
 		{"numbers range", func(v map[string]any) { set(v, "formatting.numbers", "5", nil) }, "formatting.numbers: no number 5 for 2000-"},
+		{"on_day number", func(v map[string]any) { set(v, "formatting.day_phrases", "on_day", "{ordinal} день") },
+			"formatting.day_phrases.on_day: no value of {ordinal} for 2000-"},
+		{"eve number", func(v map[string]any) { set(v, "formatting.day_phrases", "eve", "За {cardinal} {days_word}") },
+			"formatting.day_phrases.eve: no value of {cardinal} for 2000-"},
+		{"next_day number", func(v map[string]any) { set(v, "formatting.day_phrases", "next_day", "{days_word}") },
+			"formatting.day_phrases.next_day: no value of {days_word} for 2000-"},
 	} {
 		v := refJSON(t)
 		tt.change(v)
@@ -179,6 +185,9 @@ func TestParseFile(t *testing.T) {
 		{"{\n\"a\xff\": 1}", Error{2, 3, "invalid UTF-8"}},
 		{"{} {}", Error{1, 4, "invalid character '{' after top-level value"}},
 		{"[]", Error{1, 1, "must be an object"}},
+		{`{"a": 1, "b": {"c": 1, "c": 2}}`, Error{1, 1, "b.c: duplicate key"}},
+		{`{"h": [{"a": 1}, {"a": 1, "a": 2}]}`, Error{1, 1, "h[1].a: duplicate key"}},
+		{`{"a": 1, "a": 1}`, Error{1, 1, "a: duplicate key"}},
 	} {
 		_, errs := Parse([]byte(tt.data))
 		if len(errs) != 1 || errs[0] != tt.want {
@@ -232,5 +241,28 @@ func TestDiffers(t *testing.T) {
 	}
 	if got := first.Differs(first, "a.json"); got != nil {
 		t.Errorf("Differs of the same file = %q", got)
+	}
+	// Each key that gives the dates.
+	for _, tt := range []struct {
+		change func(d *Defs)
+		path   string
+	}{
+		{func(d *Defs) { d.ID = "other" }, "calendar_id"},
+		{func(d *Defs) { d.Zone = "UTC" }, "timezone"},
+		{func(d *Defs) { d.Place.Lat++ }, "time.reference_location.latitude_deg"},
+		{func(d *Defs) { d.Place.Lon++ }, "time.reference_location.longitude_deg"},
+		{func(d *Defs) { d.holidays[1].id = "other" }, "holidays[1].id"},
+		{func(d *Defs) { d.holidays[1].month++ }, "holidays[1].month"},
+		{func(d *Defs) { d.holidays[1].afterKind = "own_day" }, "holidays[1].after_kind"},
+	} {
+		d := *first
+		d.holidays = slices.Clone(first.holidays)
+		if d.holidays[1].afterKind == "own_day" {
+			t.Fatal("holidays[1].after_kind is own_day")
+		}
+		tt.change(&d)
+		if got, want := d.Differs(first, "a.json"), []string{tt.path + ": differs from a.json"}; !slices.Equal(got, want) {
+			t.Errorf("Differs = %q, want %q", got, want)
+		}
 	}
 }
