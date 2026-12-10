@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,7 +36,8 @@ func TestCalendar(t *testing.T) {
 		// with the mark text after the mark and before it (section 10).
 		{"strip-80x24.dump", []string{"strip"}},
 		{"strip-132x43.dump", []string{"strip", "--size", "132x43"}},
-		// The strip areas tick over the sunset of ladoga: the mark moves and the pora changes.
+		// The strip areas and a live pora tick over the sunset of ladoga: the mark moves,
+		// and the pora changes in the field and in the mark text.
 		{"keys-strip-80x24.dump", []string{"strip", "--keys", "+1h,+1h"}},
 	}
 	for _, tt := range tests {
@@ -44,6 +46,13 @@ func TestCalendar(t *testing.T) {
 			t.Errorf("%s: stderr %q, status %d", tt.file, errOut, status)
 		}
 		golden(t, filepath.Join("testdata", "calendar", tt.file), out)
+	}
+	// A strip row that the screen area cuts gives a layout warning (screen-render, section 3.6).
+	out, errOut, status = runIn(t, "calendar", "check", "--size", "40x24")
+	for _, line := range []int{8, 10, 12, 13} {
+		if w := fmt.Sprintf("screens/strip.bbt:%d:1: warning: at 40x24: the row is ", line); !strings.Contains(out+errOut, w) || status != 0 {
+			t.Errorf("check --size 40x24: no %q in stdout %q, stderr %q, status %d", w, out, errOut, status)
+		}
 	}
 	out, errOut, status = runIn(t, "calendar", "fields")
 	if errOut != "" || status != 0 {

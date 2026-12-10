@@ -133,13 +133,36 @@ func TestStripPages(t *testing.T) {
 		t.Fatalf("%d pages", len(pages))
 	}
 	last := pages[1]
-	if len(last.Strips) != 1 || last.Strips[0].Row != -1 {
+	if len(last.Strips) != 1 || last.Strips[0].Row != -1 || last.Strips[0].Rows != 3 {
 		t.Fatalf("strips %+v", last.Strips)
 	}
 	sv := env.Session
 	sv.Strip = fakeStrip("x", 5)
+	// The first page has the first row of the area before its More row: a tick keeps the More row.
+	if first := pages[0].Strips; len(first) != 1 || first[0].Row != 2 || first[0].Rows != 1 {
+		t.Fatalf("first page strips %+v", first)
+	}
+	if got := texts(pages[0].Tick(sv)); got[3] != "more" {
+		t.Errorf("tick of the first page: %q", got)
+	}
 	want := []string{strings.Repeat("█", 24), "     ▲", "d"}
 	if got := texts(last.Tick(sv)); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("tick:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// A text of a strip has the graphemes of a value: a zero-width character at the end of the area
+// takes no cell (bbt-format, section 4.3).
+func TestStripZeroWidth(t *testing.T) {
+	s := loadStrip(t, "{>ladoga.strip}\n", 24)
+	env := liveEnv(40, 24)
+	env.Session.Strip = func(string, int) calendar.Strip {
+		return calendar.Strip{{{Col: 21, Text: "abc\u200b", Kind: calendar.StripText}}}
+	}
+	var p screen.Page
+	for p = range screen.Render(s, env, stripTheme, "more") {
+	}
+	if got := texts(p)[0]; got != strings.Repeat(" ", 21)+"abc" {
+		t.Errorf("row %q", got)
 	}
 }

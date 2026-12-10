@@ -51,13 +51,14 @@ type Insert struct {
 }
 
 // StripPlace is a strip area of the calendar Cal on a page. Row is the row of the page of its first row,
-// from 0: it is negative when the area starts on a page before. Col is the first cell of the area in the row,
+// from 0: it is negative when the area starts on a page before. Rows is the rows of the area from Row
+// up to its last row before the More row or the end of the page. Col is the first cell of the area in the row,
 // and Width is the area width A. Styles holds the styles of the cells: normal and the style of each
 // calendar.StripKind (calendar, section 10.3).
 type StripPlace struct {
-	Cal             string
-	Row, Col, Width int
-	Styles          StripStyles
+	Cal                   string
+	Row, Rows, Col, Width int
+	Styles                StripStyles
 }
 
 // StripStyles holds normal, then the style of each calendar.StripKind: strip_text, strip_day, strip_night

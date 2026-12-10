@@ -265,6 +265,7 @@ type renderer struct {
 	stopped bool // the consumer stopped the render
 	done    bool // the render stops: the rows are at MaxRenderRows, or the consumer stopped
 	pages   int  // the pages so far
+	moreRow bool // the page in progress ends with the More row
 
 	// The frame render of a file screen or a list screen: no pages. rows keeps the first term.rows rows.
 	frame bool
@@ -732,11 +733,15 @@ func (r *renderer) strip(a StripArea, cur Style) Style {
 	aw := r.areaWidth()
 	styles := StripStyles{r.normal, r.theme["strip_text"], r.theme["strip_day"], r.theme["strip_night"], r.theme["strip_mark"]}
 	r.strips = append(r.strips, stripStart{cal: a.Cal, row: r.count, col: len(r.left), width: aw, styles: styles})
-	for _, cells := range stripCells(r.env.Session.stripOf(a.Cal, aw), aw, styles) {
+	for _, area := range stripCells(r.env.Session.stripOf(a.Cal, aw), aw, styles) {
 		if r.done {
 			break
 		}
-		r.addRow(r.areaRow(cells, aw))
+		cells := r.areaRow(area, aw)
+		if k := ink(cells); r.layout != nil && k > r.area { // screen-render, section 3.6
+			r.cuts = append(r.cuts, wideNote{a.Pos, wideRow{r.count, k}})
+		}
+		r.addRow(cells)
 	}
 	return cur
 }
@@ -891,7 +896,10 @@ func (r *renderer) addRow(cells []Cell) {
 	}
 	r.shown = true
 	out := append(r.rows[:h:h], r.more) // a new slice: r.rows keeps the rest
-	if !r.yield(r.page(out)) {
+	r.moreRow = true
+	p := r.page(out)
+	r.moreRow = false
+	if !r.yield(p) {
 		r.stopped, r.done = true, true
 		return
 	}
@@ -963,10 +971,14 @@ func (r *renderer) page(rows []Row) Page {
 	if !r.frame {
 		start = r.count - len(r.rows)
 	}
+	body := len(rows) // the rows before the More row
+	if r.moreRow {
+		body--
+	}
 	return Page{
 		Num: r.pages, Rows: rows, Cols: r.cols, Height: r.height, Margin: r.margin, Normal: r.normal, Fill: r.fill,
 		Slots: r.pageSlots(rows), Area: r.area, Inserts: r.insertPlaces(func(n int) int { return n - start }, len(rows)),
-		Strips: r.stripPlaces(func(n int) int { return n - start }, len(rows)),
+		Strips: r.stripPlaces(func(n int) int { return n - start }, body),
 	}
 }
 
@@ -977,7 +989,7 @@ type stripStart struct {
 	styles          StripStyles
 }
 
-// stripPlaces gives the strip areas with a row on a page of n rows (Page.Strips).
+// stripPlaces gives the strip areas with a row on a page of n rows before its More row (Page.Strips).
 // rowOf gives the row of the page of a rendered row.
 func (r *renderer) stripPlaces(rowOf func(int) int, n int) []StripPlace {
 	var out []StripPlace
@@ -986,7 +998,7 @@ func (r *renderer) stripPlaces(rowOf func(int) int, n int) []StripPlace {
 		if row >= n || row+StripRows <= 0 {
 			continue
 		}
-		out = append(out, StripPlace{Cal: s.cal, Row: row, Col: s.col, Width: s.width, Styles: s.styles})
+		out = append(out, StripPlace{Cal: s.cal, Row: row, Rows: min(StripRows, n-row), Col: s.col, Width: s.width, Styles: s.styles})
 	}
 	return out
 }

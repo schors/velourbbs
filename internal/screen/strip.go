@@ -16,7 +16,8 @@ func (sv SessionValues) stripOf(cal string, a int) calendar.Strip {
 }
 
 // stripCells gives the cells of the rows of the strip st with the area width a in the styles
-// of calendar, section 10.3. A text that ends after the area is cut: a wide grapheme
+// of calendar, section 10.3. A text has the graphemes of a value (bbt-format, section 4.3).
+// A text that ends after the area is cut: a wide grapheme
 // at the end of the area leaves a space. Each other cell is a space in normal.
 func stripCells(st calendar.Strip, a int, styles StripStyles) [StripRows][]Cell {
 	var out [StripRows][]Cell
@@ -27,16 +28,16 @@ func stripCells(st calendar.Strip, a int, styles StripStyles) [StripRows][]Cell 
 		}
 		for _, p := range row {
 			col := p.Col
-			for g, gw := range Graphemes(p.Text) {
-				if col < 0 || col+gw > a {
+			for _, g := range CleanValue(p.Text) { // as ValueWidth measures the text
+				if col < 0 || col+g.Width > a {
 					break
 				}
 				style := styles[p.Kind]
-				cells[col] = Cell{Grapheme: g, Style: style}
-				if gw == 2 {
+				cells[col] = Cell{Grapheme: g.Text, Style: style}
+				if g.Width == 2 {
 					cells[col+1] = Cell{Style: style}
 				}
-				col += gw
+				col += g.Width
 			}
 		}
 		out[i] = cells
@@ -50,7 +51,7 @@ func (p Page) tickStrips(sv SessionValues, rows []Row, copied map[int]bool) {
 	for _, s := range p.Strips {
 		for i, cells := range stripCells(sv.stripOf(s.Cal, s.Width), s.Width, s.Styles) {
 			row := s.Row + i
-			if row < 0 || row >= len(rows) || s.Col >= len(rows[row]) {
+			if row < 0 || i >= s.Rows || row >= len(rows) || s.Col >= len(rows[row]) {
 				continue
 			}
 			if !copied[row] {

@@ -3,6 +3,7 @@
 key = "G"
 do = "logoff"
 +++
+pora: {ladoga.pora live}
 ladoga: A = 72 at 80 columns, 120 at 132
 {#if term.cols >= 132}  {/if}    {>ladoga.strip}    {#if term.cols >= 132}  {/if}
 south: A = 72 at 80 columns, 120 at 132
