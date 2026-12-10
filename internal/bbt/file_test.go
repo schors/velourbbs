@@ -187,6 +187,8 @@ func TestFileErrors(t *testing.T) {
 			"screens/f.bbt": reader(`file = "a.txt"`, "{>file}{>file}\n"),
 			// The parts have 20 cells at the min width 20: the area width is 0.
 			"screens/g.bbt": reader("width = [20, 80]\nfile = \"a.txt\"", "{!title}║{!}        {>file}       {!title}界界{!}\n"),
+			// An error of a token in a part has the position of the area token.
+			"screens/i.bbt": reader(`file = "a.txt"`, "{!missing}{%x} {>file}\n"),
 			// The key margin is removed.
 			"screens/h.bbt": reader("file = \"a.txt\"\nmargin = [2, 2]", "{>file}\n"),
 			"content/a.txt": "a\n",
@@ -201,6 +203,8 @@ func TestFileErrors(t *testing.T) {
 			`screens/f.bbt:7:1: {>file}: a second area token "{>file}" in the area line`,
 			`screens/g.bbt:8:21: {>file}: the area width is 0 at the min width 20`,
 			`screens/h.bbt:3:1: unknown key "margin"`,
+			`screens/i.bbt:7:16: {>file}: unknown style "missing"`,
+			`screens/i.bbt:7:16: {>file}: unknown token "{%x}"`,
 		},
 	}, {
 		name: "file area",

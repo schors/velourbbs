@@ -142,6 +142,19 @@ type scanner struct {
 	// the blocks of the row text must balance (list-view, section 5).
 	each     *eachNode
 	eachOpen int
+	// token is the area token of the area line in progress, else "", and tokenPos is its position:
+	// the position of each error of the area line (section 6.7).
+	token    string
+	tokenPos screen.Pos
+}
+
+// errorf reports an error at the row and the column col. In an area line, the error has
+// the position of the area token, and its message starts with the token (section 6.7).
+func (s *scanner) errorf(row, col int, format string, args ...any) {
+	if s.token != "" {
+		row, col, format = s.tokenPos.Line, s.tokenPos.Col, s.token+": "+format
+	}
+	s.d.Errorf(row, col, format, args...)
 }
 
 func (s *scanner) add(n node) {
@@ -269,11 +282,11 @@ func isAreaToken(p piece) bool {
 }
 
 // areaLine reads an area line: ps[i] is its first area token (section 6.7).
-// A part has only text runs and style tokens. Each other token of a part is an error
-// at the position of the area token; the part skips it.
+// A part has only text runs and style tokens. Each other token of a part is an error;
+// the part skips it. Each error of the parts has the position of the area token.
 func (s *scanner) areaLine(row int, ps []piece, i int) {
 	pos := screen.Pos{File: s.d.File, Line: row, Col: ps[i].col}
-	token := "{" + ps[i].text + "}"
+	s.token, s.tokenPos = "{"+ps[i].text+"}", pos
 	var parts [2][]node
 	for k, part := range [2][]piece{ps[:i], ps[i+1:]} {
 		var text []screen.Grapheme
@@ -298,11 +311,12 @@ func (s *scanner) areaLine(row int, ps []piece, i int) {
 				continue
 			}
 			if kind := s.partToken(row, p); kind != "" {
-				s.d.Errorf(pos.Line, pos.Col, "%s: %s %q in the area line", token, kind, "{"+p.text+"}")
+				s.errorf(row, p.col, "%s %q in the area line", kind, "{"+p.text+"}")
 			}
 		}
 		flush()
 	}
+	s.token = ""
 	var n node
 	if ps[i].text == ">file" {
 		n = s.fileArea(pos)
@@ -334,15 +348,15 @@ func (s *scanner) partToken(row int, p piece) string {
 		if rest, ok := strings.CutPrefix(name, "_"); ok && screen.IsName(rest) {
 			return "an include"
 		}
-		s.d.Errorf(row, p.col, "invalid include %q", "{"+c+"}")
+		s.errorf(row, p.col, "invalid include %q", "{"+c+"}")
 	case c[0] == '#' || c[0] == '/':
 		return "a block token"
 	case c[0] == '~':
 		return "a stretch token"
 	case c[0] == '@':
-		s.d.Errorf(row, p.col, "marks are not supported")
+		s.errorf(row, p.col, "marks are not supported")
 	case strings.IndexByte(asciiPunct, c[0]) >= 0:
-		s.d.Errorf(row, p.col, "unknown token %q", "{"+c+"}")
+		s.errorf(row, p.col, "unknown token %q", "{"+c+"}")
 	default:
 		return "a field"
 	}
@@ -394,7 +408,7 @@ func (s *scanner) tokens(row int, ps []piece) bool {
 func (s *scanner) graphemes(row, col int, text string, gs []screen.Grapheme) []screen.Grapheme {
 	for g, w := range screen.Graphemes(text) {
 		if err := screen.CheckGrapheme(g, w); err != nil {
-			s.d.Errorf(row, col, "%v", err)
+			s.errorf(row, col, "%v", err)
 		} else {
 			gs = append(gs, screen.Grapheme{Text: g, Width: w})
 		}
@@ -465,7 +479,7 @@ func (s *scanner) styleNode(pos screen.Pos, text string) (screen.SetStyle, bool)
 		return screen.SetStyle{Name: "normal"}, true
 	case screen.IsIdent(text):
 		if _, ok := s.theme[text]; !ok {
-			s.d.Errorf(pos.Line, pos.Col, "unknown style %q", text)
+			s.errorf(pos.Line, pos.Col, "unknown style %q", text)
 			return screen.SetStyle{}, false
 		}
 		return screen.SetStyle{Name: text}, true
@@ -473,9 +487,9 @@ func (s *scanner) styleNode(pos screen.Pos, text string) (screen.SetStyle, bool)
 	spec, err := screen.ParseStyle(text)
 	switch {
 	case err != nil:
-		s.d.Errorf(pos.Line, pos.Col, "invalid style %q: %v", text, err)
+		s.errorf(pos.Line, pos.Col, "invalid style %q: %v", text, err)
 	case spec.Attr != 0:
-		s.d.Errorf(pos.Line, pos.Col, "style token %q has attributes", "{!"+text+"}")
+		s.errorf(pos.Line, pos.Col, "style token %q has attributes", "{!"+text+"}")
 	default:
 		return screen.SetStyle{Spec: spec}, true
 	}

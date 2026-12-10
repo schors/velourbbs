@@ -94,6 +94,7 @@ func TestPickErrors(t *testing.T) {
 			"screens/c.bbt": "+++\n[[item]]\nkey = \"A\"\ndo = \"goto a\"\nargs = { x = \"{pick.link}\" }\n" +
 				"[[item]]\nkey = \"B\"\ndo = \"logoff\"\nwhen = 'pick.link != \"\"'\n+++\n{pick.title}\n{>pick}\n",
 			"screens/d.bbt": picked(daily, "{>pick}\n{pick.size}\n"),
+			"screens/e.bbt": picked(daily, "{!missing} {>pick}\n"),
 		}),
 		want: []string{
 			`screens/_frag.bbt:1:1: {>pick} in a fragment`,
@@ -103,6 +104,7 @@ func TestPickErrors(t *testing.T) {
 			`screens/c.bbt:5:14: item "A": args: x: "{pick.link}" is valid only in a screen with pick`,
 			`screens/c.bbt:9:8: item "B": when: field "pick.link" is valid only in a screen with pick`,
 			`screens/d.bbt:8:1: unknown field "pick.size"`,
+			`screens/e.bbt:7:12: {>pick}: unknown style "missing"`,
 		},
 	}}
 	for _, tt := range tests {
