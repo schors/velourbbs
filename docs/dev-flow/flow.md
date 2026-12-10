@@ -150,9 +150,9 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ## 6. AI reviews
 
 - Give each reviewer a position: what to check and from which view.
-  Use one reviewer: Codex for code, one Claude fact checker for texts.
-  Add a second one only with a position that the first does not cover:
-  security, a changed decision or a large effect on the design.
+  Use one reviewer: Codex if the change has code, else one Claude fact checker.
+  Add a second one only with a position that the first does not cover,
+  for example security, a changed decision or a large effect on the design.
 - Brief: the worktree path, the command `git diff origin/main...HEAD`,
   the issue number (`ghflow show <n>`), the specification and the report format:
   `{"model", "position", "summary", "findings": [{"path", "line", "body"}]}`.
@@ -167,8 +167,9 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   `ghflow review` posts the event `COMMENT` on the head SHA. A finding on a line
   of the diff is an inline comment. Other findings go into the review body.
 - Run Codex in the worktree with `tools/codex-review <brief> <report>`, as one background
-  command. Its exit ends the wait. Do not poll. Codex has no network: put the issue text
-  (`ghflow show <n>`) into a file and name it in the brief.
+  command. Its exit ends the wait. Do not poll. Codex cannot write files or use the network:
+  put the issue text (`ghflow show <n>`) into a file and name it in the brief. Ask for
+  the report as the only final message; `codex-review` writes it to `<report>`.
 - A review is information. Only the merge accepts the work.
 
 ## 7. Intake

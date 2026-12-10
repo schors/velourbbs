@@ -43,6 +43,7 @@ Text input (a body) comes from stdin. Each post starts with the line
   pr <n> <title>              open a PR from the current branch; adds "Closes #<n>"
   review <pr>                 post a review from JSON:
                               {"model","position","summary","findings":[{"path","line","body"}]}
+  review --check              check the review JSON on stdin; post nothing
   threads <pr>                show the reviews and the review threads of a PR
   reply <pr> <comment-id>     reply in a review thread
   check                       refuse private text from stdin
@@ -395,15 +396,21 @@ diff_lines() {
       { print f ":" n; n++ }'
 }
 
-cmd_review() {
-  (($# == 1)) || die "usage: review <pr> (JSON on stdin)"
-  local pr=$1 in model pull head ref mine body comments
-  num "$pr"
-  in=$(cat)
+# check_review JSON: refuse JSON that is not a review.
+check_review() {
   jq -e 'type == "object" and (.model | type == "string") and (.model | test("^[^\n]+$"))
     and (.position | type == "string") and (.findings | type == "array")
-    and all(.findings[]; (.body | type == "string"))' <<<"$in" >/dev/null 2>&1 ||
+    and all(.findings[]; (.body | type == "string"))' <<<"$1" >/dev/null 2>&1 ||
     die "bad review JSON"
+}
+
+cmd_review() {
+  (($# == 1)) || die "usage: review <pr> | review --check (JSON on stdin)"
+  local pr=$1 in model pull head ref mine body comments
+  in=$(cat)
+  check_review "$in"
+  [[ $pr != --check ]] || return 0
+  num "$pr"
   model=$(jq -r .model <<<"$in")
   pull=$(api GET "/pulls/$pr")
   head=$(jq -r .head.sha <<<"$pull")
@@ -457,7 +464,7 @@ cmd_reply() {
 # cleanup_one N NAME PULLS FORCE: clean up issue N with the local name GH-<n>-<slug> (or "").
 # It uses $main and sets $stopped of cmd_cleanup.
 cleanup_one() {
-  local n=$1 name=$2 pulls=$3 force=$4 issue merged wt dir changes src p
+  local n=$1 name=$2 pulls=$3 force=$4 issue merged wt dir changes body src state p
   wt=$main/.ai/worktrees/$name
   dir=$main/.ai/issues/$name
   issue=$(api GET "/issues/$n")
@@ -476,7 +483,10 @@ cleanup_one() {
     return 0
   fi
   if [[ -n $name ]]; then
-    changes=$(if [[ -d $wt ]]; then git -C "$wt" status --porcelain; fi
+    changes=$(if [[ -d $wt ]]; then
+        git -C "$wt" status --porcelain
+        git -C "$wt" log --oneline origin/main..HEAD
+      fi
       if git -C "$main" show-ref -q --verify "refs/heads/$name"; then
         git -C "$main" log --oneline "origin/main..refs/heads/$name"
       fi)
@@ -495,18 +505,20 @@ cleanup_one() {
   else
     printf 'complete: #%s: no local files\n' "$n"
   fi
-  for src in $(jq -r '.body // ""' <<<"$issue" | sed -n 's/^Source: #\([0-9][0-9]*\)$/\1/p'); do
-    if [[ $(api GET "/issues/$src" | jq -r .state) == open ]]; then
+  body=$(jq -r '.body // ""' <<<"$issue" | tr -d '\r')
+  while read -r src; do
+    state=$(api GET "/issues/$src" | jq -r .state)
+    if [[ $state == open ]]; then
       send PATCH "/issues/$src" '{state: "closed", state_reason: "completed"}' >/dev/null
       printf 'closed source: #%s\n' "$src"
     fi
-  done
-  p=$(jq -r '.body // ""' <<<"$issue" | sed -n 's/^Parent: #\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  done < <(sed -n 's/^Source: #\([0-9][0-9]*\)$/\1/p' <<<"$body")
+  p=$(sed -n 's/^Parent: #\([0-9][0-9]*\)$/\1/p' <<<"$body" | head -n 1)
   if [[ -n $p ]]; then printf 'parent: #%s\n' "$p"; fi
 }
 
 cmd_cleanup() {
-  local force= main pulls name n stopped=0 names=()
+  local force= main pulls name n changes stopped=0 names=()
   if [[ ${1:-} == --force ]]; then
     force=1
     shift
@@ -516,7 +528,8 @@ cmd_cleanup() {
   [[ -z ${1:-} ]] || num "$1"
   main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
   [[ $(git -C "$main" rev-parse --abbrev-ref HEAD) == main ]] || die "the main checkout is not on main"
-  [[ -z $(git -C "$main" status --porcelain) ]] || die "the main checkout has uncommitted changes"
+  changes=$(git -C "$main" status --porcelain)
+  [[ -z $changes ]] || die "the main checkout has uncommitted changes"
   git -C "$main" fetch -q origin
   git -C "$main" merge -q --ff-only origin/main
   while IFS= read -r name; do

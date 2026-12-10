@@ -20,6 +20,6 @@ timeout 30m codex exec -s read-only -o "$report" "$(cat -- "$brief")" \
   </dev/null >"$report.log" 2>&1 || status=$?
 ((status != 124)) || die "Codex did not end in 30 minutes; see $report.log"
 ((status == 0)) || die "Codex failed with exit $status; see $report.log"
-jq -e 'type == "object" and (.findings | type == "array")' "$report" >/dev/null 2>&1 ||
+"$(dirname "$0")/ghflow" review --check <"$report" 2>/dev/null ||
   die "the report is not review JSON: $report"
 printf 'codex-review: %s findings in %s\n' "$(jq '.findings | length' "$report")" "$report"

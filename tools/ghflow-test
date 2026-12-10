@@ -411,6 +411,12 @@ run review 8 <<<'{"model":"M"}'
 refused
 nocall
 
+name="review --check accepts a review and posts nothing"
+reset
+run review --check <<<"$REVIEW"
+ok
+nocall
+
 name="show tags maintainer and agent posts"
 reset
 respond GET /issues/5 200 '{"number":5,"title":"T","state":"open","labels":[],"user":{"login":"maint"},"body":"B"}'
@@ -578,25 +584,29 @@ git remote add origin https://github.com/o/r.git
 printf '.ai/\n' >.gitignore
 git add .gitignore
 git commit -qm init
-for b in GH-21-done GH-22-dirty GH-23-open; do
+for b in GH-21-done GH-22-dirty GH-23-open GH-25-detached; do
   git worktree add -q -b "$b" ".ai/worktrees/$b" main
   git -C ".ai/worktrees/$b" commit -q --allow-empty -m "$b"
   mkdir -p ".ai/issues/$b"
 done
 git merge -q --no-ff -m m1 GH-21-done
 git merge -q --no-ff -m m2 GH-22-dirty
+git merge -q --no-ff -m m3 GH-25-detached
 git update-ref refs/remotes/origin/main HEAD
+git -C .ai/worktrees/GH-25-detached checkout -q --detach
+git -C .ai/worktrees/GH-25-detached commit -q --allow-empty -m "not in main"
 touch .ai/worktrees/GH-22-dirty/new-file
 mkdir -p .ai/issues/GH-24-old
 PULLS='[{"head":{"ref":"GH-21-done"},"merged_at":"t"},{"head":{"ref":"GH-22-dirty"},"merged_at":"t"},
-  {"head":{"ref":"GH-23-open"},"merged_at":null}]'
+  {"head":{"ref":"GH-23-open"},"merged_at":null},{"head":{"ref":"GH-25-detached"},"merged_at":"t"}]'
 cleanup_fixtures() {
   reset
   respond GET '/pulls?state=all&per_page=100&page=1' 200 "$PULLS"
-  respond GET /issues/21 200 '{"state":"closed","body":"Agent: M\n\nSource: #20\nParent: #19\n"}'
+  respond GET /issues/21 200 '{"state":"closed","body":"Agent: M\r\n\r\nSource: #20\r\nParent: #19\r\n"}'
   respond GET /issues/22 200 '{"state":"closed","body":"Agent: M\n\nParent: #19\n"}'
   respond GET /issues/23 200 '{"state":"open","body":""}'
   respond GET /issues/24 200 '{"state":"closed","body":""}'
+  respond GET /issues/25 200 '{"state":"closed","body":""}'
   respond GET /issues/20 200 '{"state":"open"}'
   respond PATCH /issues/20 200 '{}'
 }
@@ -612,12 +622,15 @@ has "$T/out" "stopped: #22 GH-22-dirty"
 has "$T/out" "?? new-file"
 has "$T/out" "incomplete: #23 GH-23-open: the issue is open"
 has "$T/out" "folder only: #24 GH-24-old"
+has "$T/out" "stopped: #25 GH-25-detached"
+has "$T/out" "not in main"
 has "$T/err" "cleanup --force <n>"
 has "$LOG" '{"state":"closed","state_reason":"completed"}'
 [[ ! -e .ai/worktrees/GH-21-done && ! -e .ai/issues/GH-21-done && ! -e .ai/issues/GH-24-old ]] ||
   fail "the files of #21 or #24 are still here"
 ! git show-ref -q --verify refs/heads/GH-21-done || fail "the branch GH-21-done is still here"
-[[ -e .ai/worktrees/GH-22-dirty/new-file && -d .ai/worktrees/GH-23-open && -d .ai/issues/GH-23-open ]] ||
+[[ -e .ai/worktrees/GH-22-dirty/new-file && -d .ai/worktrees/GH-23-open && -d .ai/issues/GH-23-open &&
+  -d .ai/worktrees/GH-25-detached ]] ||
   fail "a stopped or open issue lost files"
 
 name="cleanup --force removes the issue with local changes"
@@ -635,6 +648,13 @@ run cleanup 21
 ok
 has "$T/out" "complete: #21: no local files"
 has "$T/out" "closed source: #20"
+
+name="cleanup fails when it cannot read a source issue"
+cleanup_fixtures
+rm -f "$FIX/GET__issues_20"
+run cleanup 21
+refused
+hasnt "$LOG" "PATCH /issues/20"
 
 name="cleanup --force needs an issue number"
 cleanup_fixtures
@@ -660,6 +680,7 @@ printf '%s' "$6" >"$T_PROMPT"
 case $CODEX_MODE in
   ok) printf '{"model":"Codex","position":"x","findings":[{"body":"b"}]}' >"$5" ;;
   bad) printf 'not JSON' >"$5" ;;
+  partial) printf '{"findings":[]}' >"$5" ;;
   *) exit "$CODEX_MODE" ;;
 esac
 STUB
@@ -679,6 +700,11 @@ has "$T_PROMPT" "Review it."
 
 name="codex-review refuses a report that is not JSON"
 runcr bad
+refused
+has "$T/err" "not review JSON"
+
+name="codex-review refuses JSON that is not a review"
+runcr partial
 refused
 has "$T/err" "not review JSON"
 
