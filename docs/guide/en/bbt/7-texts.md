@@ -30,7 +30,7 @@ Full rules: [file-view](../../../specs/file-view.md), section 2.
 
 The item `R` goes to the screen `texts`.
 Its row is between the rows of `A` and `T`. The spacer line gives 2 empty rows less.
-The file `screens/main.bbt` after this task (task 8 shows its last form):
+The file `screens/main.bbt` now. The section "A text of the day" changes it, and task 8 shows its last form:
 
 ```
 +++
@@ -270,7 +270,7 @@ do = "back"
 
   {!line}{~─} {!dim}{file.page}/{file.pages}{!line} {~─}{!}  
 
-    {#if item.SPACE}{!key}Space{!}  {!dim}next{!}   {/if}{#if item.B}{!key}B{!}  {!dim}prev{!}   {/if}{!key}Esc{!}  {!dim}list{!}
+    {#if item.SPACE}{!key}Space{!}  {!dim}next{!}   {/if}{#if item.B}{!key}B{!}  {!dim}prev{!}   {/if}{!key}Esc{!}  {!dim}back{!}
 
 ```
 
@@ -299,7 +299,7 @@ The screen with `lamp.md`, page 1:
 
   ─────────────────────────────────── 1/3 ────────────────────────────────────
 
-    Space  next   Esc  list
+    Space  next   Esc  back
 
 ```
 
@@ -487,7 +487,7 @@ The screen with `rules.txt`:
 
   ─────────────────────────────────── 1/1 ────────────────────────────────────
 
-    Esc  list
+    Esc  back
 
 ```
 
@@ -532,28 +532,67 @@ Full rules: [file-view](../../../specs/file-view.md), section 6.
 ## A text of the day
 
 A screen can show one text from a directory: a quote, or a short note with a link to an article.
-The key `pick` of the front matter gives the directory and the time when the text changes:
+In Lamp, the line "The light stays on till morning." of `main` becomes a text of the day.
+
+Put the texts into the directory `content/daily`. Two texts are notes with a link to `lamp.md`:
+
+`examples/lamp/en/content/daily/wick.md`:
+```
++++
+link = "lamp.md"
++++
+Trim the wick, and the lamp does not smoke.
+```
+
+`examples/lamp/en/content/daily/chimney.md`:
+```
++++
+link = "lamp.md"
++++
+A glass chimney made the flame **much brighter**.
+```
+
+Two texts are plain texts without a link:
+
+`examples/lamp/en/content/daily/window.txt`:
+```
+A lamp in a window says: someone is home, and the door is open.
+```
+
+`examples/lamp/en/content/daily/morning.txt`:
+```
+The light stays on till morning.
+```
+
+- Each content file of the directory is a "text". A text can be a Markdown file, a plain text or a source.
+- Only a Markdown text has front matter. Its key `link` is the article: a path in `content`.
+  A link to a missing file is an error.
+
+In `screens/main.bbt`, add the key `pick` and the item `M` at the top of the front matter:
 
 ```
 +++
-pick = { dir = "daily", every = "day", rows = 3, margin = [7, 2] }
+pick = { dir = "daily", every = "day", rows = 1, margin = [7, 2] }
 [[item]]
-key = "R"
+key = "M"
 do = "gosub reader"
 args = { file = "{pick.link}" }
 [[item]]
-key = "ESC"
-do = "back"
-+++
-{>_head}
-       {!title}Text of the day{!}
-
-{>pick}
-
-    {#if item.R}{!key}R{!}  {!dim}read more{!}   {/if}{!key}Esc{!}  {!dim}back{!}
+key = "A"
 ```
 
-- `dir` is a directory in `content`. Each content file in it is a "text".
+Put `{>pick}` in place of the line "The light stays on till morning.", and add `M` to the key row:
+
+```
+{~}
+{>pick}
+
+  {!line}{~─}{!}  
+
+    {!key}A R T G{!}  {!dim}choose{!}{#if item.M}   {!key}M{!}  {!dim}read more{!}{/if}
+```
+
+- `dir` is a directory in `content`.
 - `every` is `"show"` (a new text at each show of the screen), `"hour"`, `"day"` or `"week"`.
   With `"hour"`, `"day"` and `"week"`, all users see the same text until the hour, the day
   or the week ends. A week starts on Monday. The clock is in the time zone `[screen] zone`.
@@ -562,40 +601,27 @@ do = "back"
   not in a fragment and not in `{#if}`.
 - `rows` is the rows of `{>pick}`: from 1 to 100. A short text gets empty rows after it,
   so the screen does not move. A text that does not fit `rows` at the min width is an error.
+  Here each text takes the one row of the old line.
 - `margin` is as `margin` of a file screen.
-
-A text can be a Markdown file, a plain text or a source. Only a Markdown text has front matter:
-its key `link` is the article, a path in `content`.
-Example: the text `content/daily/lamp.md`.
-
-```
-+++
-link = "lamp.md"
-+++
-Why does a lamp burn all night? **Read how the lamps were lit.**
-```
-
 - `{pick.link}` in `args` gives the link to the screen of the item.
-  The item works only when the text has a link. So `R` shows only with a text that has a link.
+  The item works only when the text has a link. So `M` shows only with a text that has a link.
 - The field `{pick.title}` gives the title of the text, as `file.title`. `{pick.link}` gives the link.
-- A link to a missing file is an error.
 
-The screen with `lamp.md`:
+`velourbbs preview` has a fixed clock, so it always shows the same text. The lower part of `main`:
 
 ```text
+         G   Goodbye ...................................... the lamp will wait
+
+
+       A glass chimney made the flame much brighter.
 
   ────────────────────────────────────────────────────────────────────────────
 
-       Lamp  ☼ a BBS by lamplight
-
-       Text of the day
-
-       Why does a lamp burn all night? Read how the lamps were lit.
-
-
-
-    R  read more   Esc  back
+    A R T G  choose   M  read more
 ```
+
+The text is in `normal`, "much brighter" in `md_strong`.
+`M` opens `lamp.md` in `reader`. In the telnet client, the text changes each day.
 
 Full rules: [text-pick](../../../specs/text-pick.md).
 
@@ -726,7 +752,8 @@ page 1 80x24 fill spaces
 ## Result
 
 - `velourbbs check` gives no output.
+- `velourbbs preview main --keys M` shows `main` with the text of the day, then `lamp.md` in `reader`.
 - `velourbbs preview reader --set arg.file=lamp.md` gives three pages. Page 1 is the screen above, with `1/3` on the lower line.
-- `velourbbs preview reader --set arg.file=lamp.md --keys SPACE,SPACE` gives page 3. Its key row is `B  prev   Esc  list`.
+- `velourbbs preview reader --set arg.file=lamp.md --keys SPACE,SPACE` gives page 3. Its key row is `B  prev   Esc  back`.
 - In the telnet client, `R` shows the list, `1` shows the text, `Space` and `B` turn the pages,
   `Esc` goes back to the list.

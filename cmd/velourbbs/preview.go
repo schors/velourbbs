@@ -197,7 +197,7 @@ func preview(args []string, fsys fs.FS, stdout, stderr io.Writer) int {
 	}
 	cfg := m.Config
 	cfg.ThemeChoice = choice
-	for p := range menu.Pages(cfg, s, term, argVals, sv) {
+	for p := range menu.Pages(cfg, s, term, argVals, sv, previewTime(cfg.Zone)) {
 		if err := writePage(stdout, p); err != nil {
 			_, _ = fmt.Fprintf(stderr, "velourbbs preview: %v\n", err)
 			return exitError

@@ -39,7 +39,9 @@ can edit without counting cells.
 
 - Each BBS directory has an empty `bbs.toml`, the screens `main`, `about`, `term`, `texts`,
   `reader` (a file screen), `log` (a list screen) and `goodbye`, the fragment `_head.bbt`
-  with rows 1–5, and the content files `lamp.md`, `rules.txt` and `log/`.
+  with rows 1–5, and the content files `lamp.md`, `rules.txt`, `log/` and `daily/`.
+- `main` shows a text of `daily/` in one row above the bottom hairline ([text-pick](text-pick.md)).
+  Its key `M` opens the link of the text in `reader`.
 - The directories have the same files, layout, styles and keys. Only the texts differ.
 
 ## 4. Acceptance
@@ -47,5 +49,8 @@ can edit without counting cells.
 - A Go test in `cmd/velourbbs` runs `velourbbs check` in each BBS directory. It gives no output.
 - The test compares the `velourbbs preview` cell dump of each screen at 80x24 with 256 colours
   with its golden file `cmd/velourbbs/testdata/lamp/<lang>/<screen>-80x24-256.dump`.
-  The test has no other cases.
+- The test compares the output of `velourbbs preview main --keys M` at 80x24 with 256 colours
+  with its golden file `cmd/velourbbs/testdata/lamp/<lang>/main-pick-80x24-256.dump`.
+  It shows the text of the day and its link in `reader`.
+- The test has no other cases.
 - Each screen follows the grid of section 2.
