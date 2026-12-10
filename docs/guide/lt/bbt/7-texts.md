@@ -183,14 +183,16 @@ Ekranas:
 ```
 +++
 file = "{arg.file}"
-margin = [7, 2]
 ```
 
-- `{>file}` yra „failo sritis“: teksto vieta. Jo eilutėje nėra kito teksto.
+- `{>file}` yra „failo sritis“: teksto vieta.
   Failo ekranas turi lygiai vieną `{>file}` savo paties kūne: ne fragmente ir ne `{#if}` viduje.
-- `margin = [left, right]` nurodo tuščius langelius kairėje ir dešinėje nuo failo srities.
-  `[7, 2]` duoda 8–78 stulpelius: „Lempos“ teksto stulpelį. Be `margin` tekstas prasideda 1 stulpelyje.
-  `left + right` turi būti mažesnis už mažiausią ekrano plotį.
+- `{>file}` eilutė yra „srities eilutė“. Jos tekstas prieš `{>file}` yra kairėje kiekvienoje
+  failo srities eilutėje, o jos tekstas po `{>file}` yra dešinėje.
+  `reader` ekrane šioje eilutėje yra 7 tarpai prieš `{>file}` ir 2 tarpai po jo.
+  Todėl tekstas užima 8–78 stulpelius: „Lempos“ teksto stulpelį.
+- Tekste prieš `{>file}` ir po jo gali būti tik tekstas ir stiliaus žymės, pavyzdžiui, rėmelis `║`.
+  Failo sritis gauna likusius eilutės langelius. Esant mažiausiam ekrano pločiui, ji turi turėti bent vieną langelį.
 - Eilutės prieš `{>file}` yra „viršutinės eilutės“. Eilutės po jo yra „apatinės eilutės“.
   Failo sritis užima likusias terminalo eilutes.
   Esant 24 eilutėms, `reader` turi 8 viršutines ir 5 apatines eilutes, todėl failo sritis turi 11 eilučių.
@@ -201,7 +203,8 @@ margin = [7, 2]
 - Kai eilučių mažiau nei 14, BBS kiekvieną puslapį nukerpa ties paskutine terminalo eilute.
   Kai eilučių mažiau nei 13, klavišų eilutės nesimato.
 
-Visos taisyklės: [file-view](../../../specs/file-view.md), 3, 3.1 ir 3.2 skyriai.
+Visos taisyklės: [file-view](../../../specs/file-view.md), 3, 3.1 ir 3.2 skyriai,
+ir [bbt-format](../../../specs/bbt-format.md), 6.7 skyrius.
 
 ## Puslapių veiksmai
 
@@ -249,7 +252,6 @@ Visos taisyklės: [file-view](../../../specs/file-view.md), 3.4 ir 3.5 skyriai.
 ```
 +++
 file = "{arg.file}"
-margin = [7, 2]
 [[item]]
 key = "SPACE"
 do = "page next"
@@ -266,7 +268,7 @@ do = "back"
        {!title}{file.title}{!}
        {!dim}{#if meta.author != ""}{meta.author}  ∙  {/if}{file.minutes} min{!}
 
-{>file}
+       {>file}  
 
   {!line}{~─} {!dim}{file.page}/{file.pages}{!line} {~─}{!}  
 
@@ -505,12 +507,11 @@ Ekranas gali rodyti fiksuotą failą arba jo dalį:
 file = "src/lamp.c"
 lines = [4, 8]
 numbers = true
-margin = [7, 2]
 [[item]]
 key = "ESC"
 do = "back"
 +++
-{>file}
+       {>file}  
 ```
 
 - `lines = [first, last]` rodo eilutes nuo `first` iki `last`.
@@ -572,7 +573,7 @@ Faile `screens/main.bbt` front matter pradžioje pridėk raktą `pick` ir punkt�
 
 ```
 +++
-pick = { dir = "daily", every = "day", rows = 1, margin = [7, 2] }
+pick = { dir = "daily", every = "day", rows = 1 }
 [[item]]
 key = "M"
 do = "gosub reader"
@@ -585,7 +586,7 @@ key = "A"
 
 ```
 {~}
-{>pick}
+       {>pick}  
 
   {!line}{~─}{!}  
 
@@ -597,12 +598,12 @@ key = "A"
   Su `"hour"`, `"day"` ir `"week"` visi naudotojai mato tą patį tekstą, kol baigiasi valanda, diena
   arba savaitė. Savaitė prasideda pirmadienį. Laikrodis eina laiko juostoje `[screen] zone`.
   Tekstai eina atsitiktine tvarka. Tekstas nesikartoja, kol neparodyti visi tekstai.
-- `{>pick}` yra teksto vieta. Tai vienintelis jo eilutės tekstas, ekrano kūne:
-  ne fragmente ir ne `{#if}` viduje.
+- `{>pick}` yra teksto vieta ekrano kūne: ne fragmente ir ne `{#if}` viduje.
+  Jo eilutė yra srities eilutė, kaip `{>file}` eilutė: 7 tarpai prieš `{>pick}` ir 2 tarpai po jo
+  duoda „Lempos“ teksto stulpelį.
 - `rows` yra `{>pick}` eilučių skaičius: nuo 1 iki 100. Po trumpo teksto eina tuščios eilutės,
   todėl ekranas nejuda. Tekstas, kuris netelpa į `rows` esant mažiausiam pločiui, yra klaida.
   Čia kiekvienas tekstas užima vieną eilutę, kaip ir senoji eilutė.
-- `margin` veikia kaip failo ekrano `margin`.
 - `{pick.link}` lauke `args` perduoda nuorodą punkto ekranui.
   Punktas veikia tik tada, kai tekstas turi nuorodą. Todėl `M` matoma tik su tekstu, kuris turi nuorodą.
 - Laukas `{pick.title}` duoda teksto pavadinimą, kaip `file.title`. `{pick.link}` duoda nuorodą.

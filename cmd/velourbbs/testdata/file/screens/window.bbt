@@ -2,7 +2,9 @@
 file = "xfer/crc16.c"
 lines = [3, 12]
 numbers = true
-margin = [3, 2]
+width = [36, 108]
+align = "center"
+gutter = 6
 [[item]]
 key = "N"
 do = "page next"
@@ -11,5 +13,7 @@ key = "Q"
 do = "goto main"
 +++
 {file.title} {file.page}/{file.pages}
-{>file}
+{!md_mark}╔{~═}╗
+║{!} {>file} {!md_mark}║
+╚{~═}╝{!}
 [N]ext [Q]uit

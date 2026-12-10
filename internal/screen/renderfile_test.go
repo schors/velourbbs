@@ -111,44 +111,91 @@ func TestRenderFile(t *testing.T) {
 	}
 }
 
-// The key margin: the layout at the area width A and the margin cells in normal (file-view, section 3.1).
-func TestRenderFileMargin(t *testing.T) {
+// An area line of a file area (bbt-format, section 6.7): the layout at the area width A,
+// the parts on each row, also on an empty row, and the styles of the parts.
+func TestRenderFileAreaLine(t *testing.T) {
 	fsys := fstest.MapFS{
-		"screens/f.bbt": {Data: []byte("+++\nfile = \"a.txt\"\nmargin = [3, 2]\n+++\nTop\n{>file}\n")},
+		// The line starts in prompt. The right part starts in normal, the style at {>file},
+		// and ends in title: the row after the area line is in title.
+		"screens/f.bbt": {Data: []byte("+++\nfile = \"a.txt\"\n+++\n{!prompt}Top\n║{!} {>file} {!title}║\nEnd\n")},
 		"content/a.txt": {Data: []byte("aaaa bbbb cccc dddd\n")},
 	}
 	sets, ds := bbt.Load(fsys, bbt.Settings{Theme: theme, Layout: screen.Layout{Width: screen.WidthLimits{Min: 20, Max: 20}}})
-	screens := sets["en"]
 	if ds.HasErrors() {
 		t.Fatalf("diags: %v", ds)
 	}
-	s := screens["f"]
+	s := sets["en"]["f"]
+	if s.FileScreen.Parts != 4 {
+		t.Fatalf("parts %d, want 4", s.FileScreen.Parts)
+	}
 	env := &screen.Env{Term: screen.Term{Type: "ansi", Cols: 30, Rows: 10, Colors: 16}}
 
-	// W = 20, A = 20 - 3 - 2 = 15: the line of 19 cells wraps.
-	l := screen.ContentLayout(s.FileScreen, s.FileScreen.Contents["a.txt"], 20, theme)
-	rows := screen.PageRows(l, screen.FilePage{N: 2}, 2)
-	p := screen.RenderFile(s, env, theme, rows, 1)
-	if want := []string{"Top", "   aaaa bbbb cccc", "   dddd"}; !slices.Equal(texts(p), want) {
+	// W = 20, A = 20 - 2 - 2 = 16: the line of 19 cells wraps. The third row of the page is empty.
+	l := screen.ContentLayout(s.FileScreen, s.FileScreen.Contents["a.txt"], 20-s.FileScreen.Parts, theme)
+	p := screen.RenderFile(s, env, theme, screen.PageRows(l, screen.FilePage{N: 2}, 3), 1)
+	want := []string{"Top", "║ aaaa bbbb cccc   ║", "║ dddd             ║", "║                  ║", "End"}
+	if !slices.Equal(texts(p), want) {
 		t.Errorf("rows %q, want %q", texts(p), want)
 	}
 
-	// The margin cells are spaces in normal; the file cells keep their style.
-	title := theme["title"]
-	file := []screen.Row{slices.Repeat([]screen.Cell{{Grapheme: "x", Style: title}}, 15), nil}
+	// The cells of the area rows after their text are spaces in normal; the file cells keep their style.
+	normal, prompt, title := theme["normal"], theme["prompt"], theme["title"]
+	file := []screen.Row{slices.Repeat([]screen.Cell{{Grapheme: "x", Style: title}}, 3), nil}
 	p = screen.RenderFile(s, env, theme, file, 1)
-	for i, row := range p.Rows[1:] {
-		if len(row) != 20 {
-			t.Fatalf("row %d: %d cells, want 20", i+1, len(row))
-		}
+	for i, row := range p.Rows[1:3] {
 		for j, c := range row {
-			want := screen.Cell{Grapheme: " ", Style: theme["normal"]}
-			if i == 0 && j >= 3 && j < 18 {
+			want := screen.Cell{Grapheme: " ", Style: normal}
+			switch {
+			case j == 0:
+				want = screen.Cell{Grapheme: "║", Style: prompt}
+			case j == 19:
+				want = screen.Cell{Grapheme: "║", Style: title}
+			case i == 0 && j >= 2 && j < 5:
 				want = screen.Cell{Grapheme: "x", Style: title}
 			}
 			if c != want {
-				t.Errorf("row %d cell %d: %v, want %v", i+1, j+1, c, want)
+				t.Errorf("row %d cell %d: %v, want %v", i+2, j+1, c, want)
 			}
 		}
+	}
+	if c := p.Rows[3][0]; c.Style != title {
+		t.Errorf("the row after the area line: %v, want the style title", c)
+	}
+}
+
+// An area line of a pick area (bbt-format, section 6.7; text-pick, section 5):
+// the parts on each row, also on an empty row, at the area width A.
+func TestRenderPickAreaLine(t *testing.T) {
+	fsys := fstest.MapFS{
+		"screens/p.bbt": {Data: []byte("+++\npick = { dir = \"daily\", every = \"show\", rows = 3 }\n" +
+			"[[item]]\nkey = \"Q\"\ndo = \"logoff\"\n+++\n{!title}[{!} {>pick} {!title}]\nEnd\n")},
+		"content/daily/a.txt": {Data: []byte("aaaa bbbb cccc dddd\n")},
+	}
+	sets, ds := bbt.Load(fsys, bbt.Settings{Theme: theme, Layout: screen.Layout{Width: screen.WidthLimits{Min: 20, Max: 20}}})
+	if ds.HasErrors() {
+		t.Fatalf("diags: %v", ds)
+	}
+	s := sets["en"]["p"]
+	env := &screen.Env{Term: screen.Term{Type: "ansi", Cols: 30, Rows: 10, Colors: 16}, Pick: s.Pick.Texts[0].Content}
+	var p screen.Page
+	for p = range screen.Render(s, env, theme, "more") {
+	}
+	want := []string{"[ aaaa bbbb cccc   ]", "[ dddd             ]", "[                  ]", "End"}
+	if !slices.Equal(texts(p), want) {
+		t.Errorf("rows %q, want %q", texts(p), want)
+	}
+	if c := p.Rows[2][19]; c.Style != theme["title"] {
+		t.Errorf("the right part of the empty row: %v, want the style title", c)
+	}
+	if c := p.Rows[3][0]; c.Style != theme["title"] {
+		t.Errorf("the row after the area line: %v, want the style title", c)
+	}
+
+	// Without a shown text, each row of the area has the parts.
+	env.Pick = nil
+	for p = range screen.Render(s, env, theme, "more") {
+	}
+	if want := []string{"[                  ]", "[                  ]", "[                  ]", "End"}; !slices.Equal(texts(p), want) {
+		t.Errorf("no text: rows %q, want %q", texts(p), want)
 	}
 }

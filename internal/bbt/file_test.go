@@ -177,26 +177,34 @@ func TestFileErrors(t *testing.T) {
 			`screens/i.bbt:2:8: file: must be a string`,
 		},
 	}, {
-		name: "margin",
+		name: "area line",
 		files: map[string]string{
-			// The min width 40 of [screen] width, then 20 of the front matter.
-			"screens/a.bbt": reader("file = \"a.txt\"\nmargin = [20, 20]", "{>file}\n"),
-			"screens/b.bbt": reader("file = \"a.txt\"\nmargin = [40, 0]", "{>file}\n"),
-			"screens/c.bbt": reader("width = [20, 80]\nfile = \"a.txt\"\nmargin = [0, 20]", "{>file}\n"),
-			"screens/d.bbt": reader("file = \"a.txt\"\nmargin = [1]", "{>file}\n"),
-			"screens/e.bbt": reader("file = \"a.txt\"\nmargin = [2, -1]", "{>file}\n"),
-			"screens/f.bbt": reader("margin = [1, 1]", "Text\n"),
-			"screens/g.bbt": reader("file = \"a.txt\"\nmargin = [9223372036854775807, 9223372036854775807]", "{>file}\n"),
+			"screens/a.bbt": reader(`file = "a.txt"`, "{term.cols} {>file}\n"),
+			"screens/b.bbt": reader(`file = "a.txt"`, "{#if term.cols > 40}{>file}{/if}\n"),
+			"screens/c.bbt": reader(`file = "a.txt"`, "{~─}{>file}\n"),
+			"screens/d.bbt": reader(`file = "a.txt"`, "{>_frag} {>file}\n"),
+			"screens/e.bbt": reader(`file = "a.txt"`, "{>file} {>logo.ans}\n"),
+			"screens/f.bbt": reader(`file = "a.txt"`, "{>file}{>file}\n"),
+			// The parts have 20 cells at the min width 20: the area width is 0.
+			"screens/g.bbt": reader("width = [20, 80]\nfile = \"a.txt\"", "{!title}║{!}        {>file}       {!title}界界{!}\n"),
+			// An error of a token in a part has the position of the area token.
+			"screens/i.bbt": reader(`file = "a.txt"`, "{!missing}{%x} {>file}\n"),
+			// The key margin is removed.
+			"screens/h.bbt": reader("file = \"a.txt\"\nmargin = [2, 2]", "{>file}\n"),
 			"content/a.txt": "a\n",
 		},
 		want: []string{
-			`screens/a.bbt:3:10: margin: [20, 20]: left + right is not less than the min width 40`,
-			`screens/b.bbt:3:10: margin: [40, 0]: left + right is not less than the min width 40`,
-			`screens/c.bbt:4:10: margin: [0, 20]: left + right is not less than the min width 20`,
-			`screens/d.bbt:3:10: margin: must be an array of 2 integers`,
-			`screens/e.bbt:3:10: margin: [2, -1] has a value less than 0`,
-			`screens/f.bbt:2:10: margin: the screen has no file`,
-			`screens/g.bbt:3:10: margin: [9223372036854775807, 9223372036854775807]: left + right is not less than the min width 40`,
+			`screens/a.bbt:7:13: {>file}: a field "{term.cols}" in the area line`,
+			`screens/b.bbt:7:21: {>file}: a block token "{#if term.cols > 40}" in the area line`,
+			`screens/b.bbt:7:21: {>file}: a block token "{/if}" in the area line`,
+			`screens/c.bbt:7:5: {>file}: a stretch token "{~─}" in the area line`,
+			`screens/d.bbt:7:10: {>file}: an include "{>_frag}" in the area line`,
+			`screens/e.bbt:7:1: {>file}: an art insert "{>logo.ans}" in the area line`,
+			`screens/f.bbt:7:1: {>file}: a second area token "{>file}" in the area line`,
+			`screens/g.bbt:8:21: {>file}: the area width is 0 at the min width 20`,
+			`screens/h.bbt:3:1: unknown key "margin"`,
+			`screens/i.bbt:7:16: {>file}: unknown style "missing"`,
+			`screens/i.bbt:7:16: {>file}: unknown token "{%x}"`,
 		},
 	}, {
 		name: "file area",
@@ -216,7 +224,7 @@ func TestFileErrors(t *testing.T) {
 			`screens/b.bbt:9:1: second {>file}`,
 			`screens/c.bbt:8:1: {>file} in a block`,
 			`screens/e.bbt:8:1: {>file} in a screen without file`,
-			`screens/f.bbt:7:6: an include or an art insert must be the only content of its line`,
+			`screens/f.bbt:8:1: second {>file}`,
 		},
 	}, {
 		name: "page actions and fields outside a file screen",
@@ -263,8 +271,8 @@ func TestFileContents(t *testing.T) {
 		"screens/texts.bbt": "+++\n[[item]]\nkey = \"1\"\ndo = \"goto reader\"\nargs = { file = \"a.txt\" }\n" +
 			"[[item]]\nkey = \"2\"\ndo = \"goto reader\"\nargs = { file = \"b/c.md\" }\n+++\nMenu\n",
 		"screens/code.bbt": reader("file = \"a.txt\"\nlines = [2, 3]\nnumbers = true", "Top\n{>file}\nBottom\n"),
-		// left + right = 39, less than the min width 40.
-		"screens/margin.bbt": reader("file = \"a.txt\"\nmargin = [3, 36]", "{>file}\n"),
+		// The parts have 39 cells: the area width is 1 at the min width 40.
+		"screens/window.bbt": reader(`file = "a.txt"`, "{!title}"+strings.Repeat("║", 36)+"{>file}║{!} ║\n"),
 		"content/a.txt":      "1\n2\n3\n",
 		"content/b/c.md":     "# C\n",
 	})
@@ -285,11 +293,14 @@ func TestFileContents(t *testing.T) {
 	if got := show(screens["code"].Body); got != `"Top" / {>file} "Bottom" /` {
 		t.Errorf("code body %q", got)
 	}
-	if c.Left != 0 || c.Right != 0 {
-		t.Errorf("code margin [%d, %d], want [0, 0]", c.Left, c.Right)
+	if c.Parts != 0 {
+		t.Errorf("code parts %d, want 0", c.Parts)
 	}
-	if m := screens["margin"].FileScreen; m == nil || m.Left != 3 || m.Right != 36 {
-		t.Errorf("margin: %+v", m)
+	if got := show(screens["window"].Body); got != `[!title "║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║"]{>file}["║" !normal " ║"]` {
+		t.Errorf("window body %q", got)
+	}
+	if m := screens["window"].FileScreen; m == nil || m.Parts != 39 {
+		t.Errorf("window: %+v", m)
 	}
 	if screens["texts"].FileScreen != nil {
 		t.Error("texts is a file screen")

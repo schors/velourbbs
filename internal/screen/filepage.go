@@ -154,15 +154,13 @@ func PageRows(l FileLayout, p FilePage, h int) []Row {
 	return append(rows, make([]Row, h-len(rows))...)
 }
 
-// ContentLayout gives the layout of the content c of the file screen f at the render width w:
-// MarkdownLayout or TextLayout by the kind of c (file-view, sections 5 and 6),
-// in rows of the area width w - f.Left - f.Right (file-view, section 3.1).
-func ContentLayout(f *FileSpec, c *Content, w int, theme map[string]Style) FileLayout {
-	w -= f.Left + f.Right
+// ContentLayout gives the layout of the content c of the file screen f in rows of the area width a
+// (bbt-format, section 6.7): MarkdownLayout or TextLayout by the kind of c (file-view, sections 5 and 6).
+func ContentLayout(f *FileSpec, c *Content, a int, theme map[string]Style) FileLayout {
 	if c.Kind == Markdown {
-		return MarkdownLayout(c, w, theme)
+		return MarkdownLayout(c, a, theme)
 	}
-	return TextLayout(c, f.First, f.Last, f.Numbers, w, theme)
+	return TextLayout(c, f.First, f.Last, f.Numbers, a, theme)
 }
 
 // FirstSection gives file.section of page 1 of l: page 1 starts at the first row of l

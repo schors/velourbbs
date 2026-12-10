@@ -1,5 +1,5 @@
 +++
-pick = { dir = "daily", every = "show", rows = 3, margin = [2, 1] }
+pick = { dir = "daily", every = "show", rows = 3 }
 [[item]]
 key = "R"
 do = "gosub read"
@@ -11,9 +11,12 @@ do = "goto main"
 key = "D"
 do = "gosub day"
 [[item]]
+key = "W"
+do = "gosub window"
+[[item]]
 key = "G"
 do = "logoff"
 +++
 {!title}Text of the day{!}
-{>pick}
+  {>pick} 
 {#if item.R}{!key}R{!} Read: {pick.title}   {/if}{!key}N{!} Next  {!key}D{!} Day

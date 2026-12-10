@@ -237,7 +237,7 @@ BBS рисует страницу 1 и считает её строки. Есл�
 `examples/lamp/ru/screens/main.bbt`:
 ```
 +++
-pick = { dir = "daily", every = "day", rows = 1, margin = [7, 2] }
+pick = { dir = "daily", every = "day", rows = 1 }
 [[item]]
 key = "M"
 do = "gosub reader"
@@ -272,7 +272,7 @@ do = "logoff"
 
          {!key}G{!}   До свидания {!line}{~.}{!} {!dim}лампа подождёт{!}  
 {~}
-{>pick}
+       {>pick}  
 
   {!line}{~─}{!}  
 

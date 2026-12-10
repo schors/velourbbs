@@ -50,9 +50,9 @@ type PickSpec struct {
 	Dir   string
 	Every Every
 	Rows  int
-	// Left and Right are the key margin: the empty cells left and right of the pick area;
-	// 0 and 0 without margin.
-	Left, Right int
+	// Parts is the cells of the left and the right part of the area line of {>pick}
+	// (bbt-format, section 6.7).
+	Parts int
 	// Texts holds the texts of the directory in the order of the provider files (text-pick, section 4).
 	Texts []PickText
 }
@@ -68,6 +68,7 @@ type PickText struct {
 type PickArea struct {
 	Pick *PickSpec
 	Pos  Pos
+	AreaLine
 }
 
 func (PickArea) seg() {}

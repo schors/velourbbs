@@ -1,0 +1,8 @@
++++
+pick = { dir = "daily", every = "show", rows = 2 }
+[[item]]
+key = "ESC"
+do = "back"
++++
+Daily
+| {>pick} |

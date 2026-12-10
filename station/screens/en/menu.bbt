@@ -1,5 +1,5 @@
 +++
-pick = { dir = "daily", every = "day", rows = 3, margin = [5, 2] }
+pick = { dir = "daily", every = "day", rows = 3 }
 [[effect]]
 do = "sweep"
 at = [1, 2, 108, 2]
@@ -44,7 +44,7 @@ do = "logoff"
   {!gold}03{!} {!gold}■{!}  {!ctl}About the station{!} {!frame}{~.}{!} {!dim}A little about the station{!}  
 
   {!gold}■  Note of the day{!}  {!ctl}{pick.title}{!}{~}{#if item.ENTER}{!hi}Enter{!} {!ctl}Read{!}{/if}  
-{>pick}
+     {>pick}  
 {~}
   {!hi}1 2 3{!} {!ctl}Open{!}    {!hi}Esc{!} {!ctl}To entry{!}    {!hi}Q{!} {!ctl}Quit{!}{~}{!dim}{clock}{!}  
 

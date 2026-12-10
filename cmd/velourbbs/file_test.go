@@ -29,8 +29,11 @@ var fileGoldens = []struct {
 	// lines and numbers.
 	{"code-80x24.dump", []string{"code"}},
 	{"code-40x10.dump", []string{"code", "--size", "40x10"}},
-	// margin: the layout at the area width and the margin cells in normal.
-	{"margin-40x10.dump", []string{"margin", "--size", "40x10"}},
+	// An area line with side borders: the layout at the area width, the borders on each row,
+	// also on an empty row, and the window follows the screen area. The style after the area line
+	// is the style at the end of its right part.
+	{"window-80x24.dump", []string{"window"}},
+	{"window-132x43.dump", []string{"window", "--size", "132x43"}},
 	// Each page action; page next on the last page and page prev on the first page
 	// show the page again. SPACE on the last page of reader is disabled.
 	{"keys-40x10.dump", []string{"main", "--size", "40x10", "--keys", "1,SPACE,B,L,SPACE,F,ESC,5,N,N,N,P,P,P,Q,G"}},
@@ -88,7 +91,7 @@ func TestPreviewFileArg(t *testing.T) {
 	}
 	for _, tt := range tests {
 		fsys := fstest.MapFS{"content/bad.txt": {Data: []byte("abc\xff\n")}}
-		for _, name := range []string{"bbs.toml", "screens/main.bbt", "screens/reader.bbt", "screens/code.bbt", "screens/margin.bbt",
+		for _, name := range []string{"bbs.toml", "screens/main.bbt", "screens/reader.bbt", "screens/code.bbt", "screens/window.bbt",
 			"content/gold.md", "content/notes.md", "content/plain.txt", "content/xfer/crc16.c"} {
 			data, err := os.ReadFile(filepath.Join("testdata", "file", name))
 			if err != nil {

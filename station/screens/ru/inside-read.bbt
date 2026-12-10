@@ -1,6 +1,5 @@
 +++
 file = "{arg.file}"
-margin = [2, 2]
 [[effect]]
 do = "sweep"
 at = [1, 2, 108, 2]
@@ -37,7 +36,7 @@ do = "back"
 
   {!dim}{file.minutes} мин чтения{!}
 
-{>file}
+  {>file}  
 {>_foot-file}
   {#if item.B}{!hi}B{!} {!ctl}Назад{!}    {/if}{#if item.SPACE}{!hi}Пробел{!} {!ctl}Дальше{!}{#else}             {/if}{#if not item.B}           {/if}{~}{!hi}Esc{!} {!ctl}{#if arg.from == "menu"}К разделам{#else}К списку{/if}{!}    {!dim}{clock}{!}  
 
