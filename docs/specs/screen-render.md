@@ -298,7 +298,7 @@ The warnings. Each row of the table is one "kind".
 | Wrap | `the line wraps to <n> rows` | A text line gives more than one row ([bbt-format](bbt-format.md), section 6.3). | The source line. |
 | More | `<n> rows, the screen gets a More row` | A screen other than a file screen and a list screen has more rows than `term.rows` ([bbt-format](bbt-format.md), section 6.4). | The first line of the screen file. |
 | Height | `<n> rows, the rows after <rows> are cut` | A page of a file screen or a list screen has more rows than `term.rows` ([file-view](file-view.md), section 3.2; [list-view](list-view.md), section 3). | The first line of the screen file. |
-| Width | `the row is <n> cells wide, the screen shows <m>` | The host cuts a row, and the cut drops a grapheme other than a space. Rows: a row of text, a fixed-width field wider than W, a stretch line, a list line and a row of the file area. | The source line; for the file area, the line of `{>file}`. |
+| Width | `the row is <n> cells wide, the screen shows <m>` | The host cuts a row, and the cut drops a grapheme other than a space. Rows: a row of text, a fixed-width field wider than W, a stretch line, a list line and a row of an area line ([bbt-format](bbt-format.md), section 6.7). | The source line. |
 | Art | `art "<name>.ans" is <n> cells wide, the screen shows <m>` | An art insert is wider than `<m>`, and `<m>` is less than `max` of the width limits. Section 3.1 already warns about art wider than `max`. | The line of the art insert. |
 
 - `<m>` is the smaller of W and `term.cols` ([bbt-format](bbt-format.md), section 6.1).
@@ -314,7 +314,7 @@ The warnings. Each row of the table is one "kind".
   an equal warning appears once, and a warning of a common file that only some screen sets give
   ends with ` (language "<code>")`.
 - A warning does not change the exit status.
-- The file area of a file screen gives only the warning Width at a cut at `term.cols`.
+- An area line gives only the warning Width at a cut at `term.cols`.
   The text of a Markdown file wraps by design, and its code rows have a cut mark.
 - The More row gives no warning of its own. The host cuts its text at the screen area,
   and the warning More already names the screen.

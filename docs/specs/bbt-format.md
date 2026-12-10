@@ -339,9 +339,9 @@ Example: the key row stays at the bottom of the terminal at 24 and at 43 rows.
 ### 6.7. Area lines
 
 An "area token" is `{>file}` ([file-view](file-view.md), section 3.1) or `{>pick}`
-([text-pick](text-pick.md), section 5). The "area" is the rows that the host lays out
-from a text: the rows of a file page or of the shown text of a pick.
-The source line of an area token is an "area line".
+([text-pick](text-pick.md), section 5). The "area" is the rows that the area token gives,
+empty rows included: the H rows of a file page ([file-view](file-view.md), section 3.2)
+or the `rows` rows of a pick area. The source line of an area token is an "area line".
 
 - The text of the area line before the area token is the "left part".
   The text after it is the "right part". A part can be empty.
@@ -353,9 +353,14 @@ The source line of an area token is an "area line".
 - The area line gives one row for each row of the area: the left part, the A cells
   of the area row and the right part. The parts do not wrap.
 - The cells of an area row after its text are spaces in `normal`.
+- Each row of the area line starts in the style at the start of the line.
+  So the parts give the same cells on each row.
 - The area rows have the styles of their text ([file-view](file-view.md), sections 5 and 6).
   The right part starts in the style at the area token.
-  The area does not change the style of the text after it.
+  After the area line, the style is the style at the end of the right part.
+- An error of an area line has the position of the area token
+  ([screen-render](screen-render.md), section 3.1). Example:
+  `screens/menu.bbt:47:3: {>pick}: the area width is 0 at the min width 68`.
 
 Example: a window with side borders, on the screen of the example of section 6.1.
 

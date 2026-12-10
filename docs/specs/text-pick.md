@@ -146,8 +146,10 @@ An error of a text or of a link has the position of the key path `pick`
 
 ```
 screens/main.bbt:2:8: pick: text "daily/telnet.md": link: content file "articles/telnet.md" does not exist
-screens/main.bbt:2:8: pick: text "daily/long.md" gives more than 4 rows at width 64
+screens/main.bbt:2:8: pick: text "daily/long.md" gives more than 4 rows at the area width 64
 ```
+
+- The width in the error of the rows is the area width A at W = `min`.
 
 ## 10. Code
 
