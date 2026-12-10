@@ -1,0 +1,18 @@
+[screen]
+width = [80, 80]
+zone = "Europe/Moscow"
+
+[fields]
+pora = "ladoga.pora live"
+
+# A winter day at the reference place.
+[calendar.ladoga]
+files = ["ladoga.json"]
+lang = "ru"
+
+# A summer day in Sydney.
+[calendar.south]
+files = ["ladoga.json"]
+lang = "ru"
+place = [-33.87, 151.21]
+zone = "Australia/Sydney"

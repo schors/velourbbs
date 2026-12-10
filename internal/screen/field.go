@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/schors/velourbbs/internal/calendar"
 	"github.com/schors/velourbbs/internal/key"
 	"github.com/schors/velourbbs/internal/tomlcheck"
 )
@@ -167,19 +168,25 @@ const (
 	refList
 	refRow
 	refPick
+	refCalendar
 )
 
 // Ref is a resolved field path: a term.* field, item.<KEY>, arg.<name>,
-// a file.* field, meta.<key>, a session.* or bbs.* field, a list.* field, row.<field> or a pick.* field.
+// a file.* field, meta.<key>, a session.* or bbs.* field, a list.* field, row.<field>, a pick.* field
+// or a field of a calendar.
 type Ref struct {
 	kind    refKind
 	term    termField
 	file    fileField
 	session sessionField
 	list    listField
+	cal     calendar.Field
 	// name is the <KEY> of item.<KEY> in upper case, the <name> of arg.<name>,
-	// the <key> of meta.<key>, the <field> of row.<field> and of pick.<field>.
+	// the <key> of meta.<key>, the <field> of row.<field> and of pick.<field>,
+	// and the name of a calendar.
 	name string
+	// width is the largest width of a field of a calendar (calendar, section 9).
+	width int
 }
 
 // Type gives the type of the field.
@@ -197,7 +204,7 @@ func (r Ref) Type() Type {
 		return listFields[r.list].typ
 	case refRow:
 		return rowTypes[r.name] // 0 for a field that no provider gives: the load reports it
-	case refArg, refMeta, refPick:
+	case refArg, refMeta, refPick, refCalendar:
 		return TypeString
 	}
 	return 0
@@ -224,6 +231,8 @@ func (r Ref) String() string {
 		return "row." + r.name
 	case refPick:
 		return "pick." + r.name
+	case refCalendar:
+		return r.name + "." + calendar.FieldNames[r.cal]
 	}
 	return ""
 }
@@ -282,13 +291,30 @@ func Registry() []Ref {
 	return rs
 }
 
+// CalendarRef gives the field f of the calendar name with the largest width width (calendar, section 9).
+func CalendarRef(name string, f calendar.Field, width int) Ref {
+	return Ref{kind: refCalendar, name: name, cal: f, width: width}
+}
+
+// Width gives the largest width of a field of a calendar, else 0.
+func (r Ref) Width() int { return r.width }
+
+// Calendar gives the name of the calendar of a field of a calendar, else "".
+func (r Ref) Calendar() string {
+	if r.kind == refCalendar {
+		return r.name
+	}
+	return ""
+}
+
 // ArgRef gives the field arg.<name>.
 func ArgRef(name string) Ref { return Ref{kind: refArg, name: name} }
 
 // RowRef gives the field row.<field>.
 func RowRef(field string) Ref { return Ref{kind: refRow, name: field} }
 
-// Fields maps an alias to its field and its live mark (section 4.2).
+// Fields maps an alias to its field and its live mark (section 4.2), and the path of each field
+// of a calendar to the field (calendar, section 9). An alias has no dot, a path has one.
 type Fields map[string]Alias
 
 // Alias is the field of an alias with its live mark (screens-toml, section 3.3).
@@ -303,14 +329,18 @@ type Mark struct {
 	Layout string // the layout of bbs.time, else ""
 }
 
-// reserved are the names that an alias cannot have (screens-toml, section 3.3).
+// reserved are the names that an alias and a calendar cannot have (screens-toml, section 3.3).
 var reserved = []string{"term", "item", "arg", "file", "meta", "row", "list", "session", "bbs", "pick", "in", "and", "or", "not"}
+
+// Reserved reports whether name is a reserved name (screens-toml, section 3.3).
+func Reserved(name string) bool { return slices.Contains(reserved, name) }
 
 // NewFields checks the aliases of a [fields] table (screens-toml, section 3.3) in the order
 // of their names and gives the valid aliases. root is the table that holds [fields].
-// errorf reports an error of an alias name at its key and each other error at its value
-// (screen-render, section 3.1).
-func NewFields(table map[string]string, root tomlcheck.Place, errorf func(at tomlcheck.Pos, format string, args ...any)) Fields {
+// base gives the fields of the calendars. errorf reports an error of an alias name at its key
+// and each other error at its value (screen-render, section 3.1).
+func NewFields(table map[string]string, root tomlcheck.Place, base Fields,
+	errorf func(at tomlcheck.Pos, format string, args ...any)) Fields {
 	fields := Fields{}
 	for _, name := range slices.Sorted(maps.Keys(table)) {
 		at := root.At("fields", name)
@@ -318,7 +348,7 @@ func NewFields(table map[string]string, root tomlcheck.Place, errorf func(at tom
 			errorf(at.Key(), "fields: %v", err)
 			continue
 		}
-		a, err := NewAlias(name, table[name])
+		a, err := NewAlias(name, table[name], base)
 		if err != nil {
 			errorf(at.Value(), "fields: %v", err)
 			continue
@@ -340,8 +370,9 @@ func checkAlias(name string) error {
 }
 
 // NewAlias checks the alias name (checkAlias) and its value against screens-toml, section 3.3:
-// a registry path with an optional live mark. It gives the field of the path and the mark.
-func NewAlias(name, value string) (Alias, error) {
+// a registry path with an optional live mark. base gives the fields of the calendars.
+// It gives the field of the path and the mark.
+func NewAlias(name, value string, base Fields) (Alias, error) {
 	if err := checkAlias(name); err != nil {
 		return Alias{}, err
 	}
@@ -352,7 +383,7 @@ func NewAlias(name, value string) (Alias, error) {
 	if !strings.Contains(path, ".") {
 		return Alias{}, fmt.Errorf("alias %q: %q is not a registry path", name, path)
 	}
-	r, err := resolve(path, nil)
+	r, err := resolve(path, base)
 	if err == nil {
 		err = m.check(r)
 	}
@@ -438,8 +469,12 @@ func (m Mark) check(r Ref) error {
 }
 
 // Ticks reports whether the value of r changes while a page is shown: bbs.time, session.online,
-// bbs.uptime and bbs.sessions. A live field of these fields gives a slot (live-screen, section 3).
+// bbs.uptime, bbs.sessions and the fields of a calendar. A live field of these fields gives a slot
+// (live-screen, section 3).
 func (r Ref) Ticks() bool {
+	if r.kind == refCalendar {
+		return true
+	}
 	if r.kind != refSession {
 		return false
 	}
@@ -512,6 +547,9 @@ func resolve(path string, fields Fields) (Ref, error) {
 		if i > 0 && f.path == path {
 			return Ref{kind: refList, list: listField(i)}, nil
 		}
+	}
+	if a, ok := fields[path]; ok && dot { // a field of a calendar
+		return a.Ref, nil
 	}
 	return Ref{}, fmt.Errorf("unknown field %q", path)
 }
@@ -643,6 +681,9 @@ type SessionValues struct {
 	Layout string
 	// MaxConns is max_conns of bbs.toml: its digits are the largest width of bbs.sessions.
 	MaxConns int
+	// Calendars maps the name of each calendar to the values of its fields (calendar, section 9).
+	// A calendar without values shows empty fields.
+	Calendars map[string]calendar.Values
 }
 
 // FormatDuration gives d in the duration form of session-fields, section 3.3:
@@ -691,6 +732,8 @@ func (e *Env) value(r Ref) any {
 			return e.Row.Selected
 		}
 		return e.Row.Row[r.name]
+	case refCalendar:
+		return e.Session.Calendars[r.name][r.cal]
 	}
 	switch r.term {
 	case termType:

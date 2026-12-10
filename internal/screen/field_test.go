@@ -103,7 +103,7 @@ func TestNewAlias(t *testing.T) {
 		{name: "w", path: "item.S", err: `alias "w": "item.S" is valid only in {#if}`},
 	}
 	for _, tt := range tests {
-		r, err := NewAlias(tt.name, tt.path)
+		r, err := NewAlias(tt.name, tt.path, nil)
 		switch {
 		case tt.err != "":
 			if err == nil || err.Error() != tt.err {

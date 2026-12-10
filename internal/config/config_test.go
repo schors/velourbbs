@@ -106,7 +106,7 @@ more = "-/-"
 [fields]
 w = "term.cols"
 `
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	if len(ds) != 0 {
 		t.Fatalf("diags: %q", messages(ds))
 	}
@@ -155,7 +155,7 @@ func TestLayout(t *testing.T) {
 		{`gutter = 100`, screen.Layout{Gutter: 100}},
 	}
 	for _, tt := range tests {
-		cfg, ds := parseScreens([]byte("[screen]\n" + tt.data))
+		cfg, ds := parseScreens([]byte("[screen]\n"+tt.data), nil)
 		if len(ds) != 0 {
 			t.Errorf("%s: diags %q", tt.data, messages(ds))
 		}
@@ -168,7 +168,7 @@ func TestLayout(t *testing.T) {
 
 // A theme style takes the colours of normal, not its attributes.
 func TestNormalAttributes(t *testing.T) {
-	cfg, ds := parseScreens([]byte("[theme.default]\nnormal = \"2/3 bold\"\nx = \"5\"\n"))
+	cfg, ds := parseScreens([]byte("[theme.default]\nnormal = \"2/3 bold\"\nx = \"5\"\n"), nil)
 	if len(ds) != 0 {
 		t.Fatalf("diags: %q", messages(ds))
 	}
@@ -200,7 +200,7 @@ func TestReferences(t *testing.T) {
 		`[theme.light.256]`,
 		`md_h2 = "normal"`,
 	}, "\n")
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	if len(ds) != 0 {
 		t.Fatalf("diags: %q", messages(ds))
 	}
@@ -255,7 +255,7 @@ func TestReferenceErrors(t *testing.T) {
 		`[theme.light.default]`,
 		`f = "d"`,
 	}, "\n")
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	want := []string{
 		`screens/screens.toml:6:5: theme.default.e: invalid style "a bolt": unknown attribute "bolt"`,
 		`screens/screens.toml:9:5: theme.default.h: invalid style "#x": invalid colour "#x"`,
@@ -301,7 +301,7 @@ func TestReferenceErrors(t *testing.T) {
 
 // A reference with an unknown name keeps the style before it, as an invalid style does.
 func TestUnknownReferenceKeepsDefault(t *testing.T) {
-	cfg, ds := parseScreens([]byte("[theme.default]\nnormal = \"haed\"\n[theme.16]\nmore = \"nope bold\"\n"))
+	cfg, ds := parseScreens([]byte("[theme.default]\nnormal = \"haed\"\n[theme.16]\nmore = \"nope bold\"\n"), nil)
 	want := []string{
 		`screens/screens.toml:2:10: theme.default.normal: unknown style "haed"`,
 		`screens/screens.toml:4:8: theme.16.more: unknown style "nope"`,
@@ -347,7 +347,7 @@ func TestErrors(t *testing.T) {
 		`[menu]`,
 		`start = "Main"`,
 	}, "\n")
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	want := []string{
 		`screens/screens.toml:2:9: screen.width: width [80, 40] is not in 1 <= min <= max <= 255`,
 		`screens/screens.toml:4:9: screen.align: invalid value "centre", want "left", "center" or "right"`,
@@ -445,7 +445,7 @@ func TestTOMLErrors(t *testing.T) {
 		}},
 	}
 	for _, tt := range tests {
-		_, ds := parseScreens([]byte(tt.data))
+		_, ds := parseScreens([]byte(tt.data), nil)
 		var want []string
 		for _, w := range tt.want {
 			want = append(want, ScreensFile+":"+w)
@@ -473,7 +473,7 @@ func TestTimeAndName(t *testing.T) {
 // [screen] zone takes Local, UTC or a name of the IANA database (screens-toml, section 3.1).
 func TestZone(t *testing.T) {
 	for _, name := range []string{"Local", "UTC", "Europe/Berlin", "Asia/Tokyo"} {
-		cfg, ds := parseScreens([]byte("[screen]\nzone = \"" + name + "\"\n"))
+		cfg, ds := parseScreens([]byte("[screen]\nzone = \""+name+"\"\n"), nil)
 		if len(ds) != 0 {
 			t.Fatalf("%s: diags %q", name, messages(ds))
 		}
@@ -482,7 +482,7 @@ func TestZone(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"", "Europe/Nowhere", "../etc/passwd", "/etc/localtime"} {
-		cfg, ds := parseScreens([]byte("[screen]\nzone = \"" + name + "\"\n"))
+		cfg, ds := parseScreens([]byte("[screen]\nzone = \""+name+"\"\n"), nil)
 		want := []string{ScreensFile + `:2:8: screen.zone: unknown time zone "` + name + `"`}
 		if got := messages(ds); !slices.Equal(got, want) {
 			t.Errorf("zone %q: got %q, want %q", name, got, want)
@@ -583,7 +583,7 @@ title  = "#60a0d0 bold"
 normal = "7/0"
 title  = "15 bold"
 `
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	if len(ds) != 0 {
 		t.Fatalf("diags: %q", messages(ds))
 	}
@@ -614,7 +614,7 @@ prompt = "14"
 normal = "#203040/#405060"
 more   = "1"
 `
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	if len(ds) != 0 {
 		t.Fatalf("diags: %q", messages(ds))
 	}
@@ -664,7 +664,7 @@ normal = "0/7"
 [theme.light.256]
 prompt = "4"
 `
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	if len(ds) != 0 {
 		t.Fatalf("diags: %q", messages(ds))
 	}
@@ -708,7 +708,7 @@ title  = "/2"
 [theme.light.16]
 normal = "/7"
 `
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	if len(ds) != 0 {
 		t.Fatalf("diags: %q", messages(ds))
 	}
@@ -729,7 +729,7 @@ normal = "/7"
 // The session theme is light for light, and for auto with term.background light
 // (screens-toml, section 3.2).
 func TestSessionTheme(t *testing.T) {
-	cfg, ds := parseScreens([]byte("[theme.default]\nnormal = \"7/1\"\n[theme.light.default]\nnormal = \"0/7\"\n"))
+	cfg, ds := parseScreens([]byte("[theme.default]\nnormal = \"7/1\"\n[theme.light.default]\nnormal = \"0/7\"\n"), nil)
 	if len(ds) != 0 {
 		t.Fatalf("diags: %q", messages(ds))
 	}
@@ -751,7 +751,7 @@ func TestSessionTheme(t *testing.T) {
 		}
 	}
 	for _, c := range []string{"dark", "light", "auto"} {
-		cfg, ds := parseScreens([]byte("[screen]\ntheme = \"" + c + "\"\n"))
+		cfg, ds := parseScreens([]byte("[screen]\ntheme = \""+c+"\"\n"), nil)
 		if len(ds) != 0 || cfg.ThemeChoice != ThemeChoice(c) {
 			t.Errorf("theme %q: choice %q, diags %q", c, cfg.ThemeChoice, messages(ds))
 		}
@@ -805,7 +805,7 @@ func TestLoadDanglingLink(t *testing.T) {
 
 // The loader removes a BOM (bbt-format, section 2).
 func TestBOM(t *testing.T) {
-	cfg, ds := parseScreens([]byte("\ufeff[menu]\nstart = \"x\"\n"))
+	cfg, ds := parseScreens([]byte("\ufeff[menu]\nstart = \"x\"\n"), nil)
 	if len(ds) != 0 || cfg.Start != "x" {
 		t.Errorf("start %q, diags %q", cfg.Start, messages(ds))
 	}
@@ -816,7 +816,7 @@ func TestDiagLimit(t *testing.T) {
 	for i := range 2 * screen.MaxFileDiags {
 		fmt.Fprintf(&b, "k%d = 1\n", i)
 	}
-	_, ds := parseScreens([]byte(b.String()))
+	_, ds := parseScreens([]byte(b.String()), nil)
 	got := messages(ds)
 	if len(got) != screen.MaxFileDiags+1 || got[0] != `screens/screens.toml:1:1: unknown key "k0"` ||
 		got[len(got)-1] != "screens/screens.toml:101:1: too many diagnostics" {
@@ -837,7 +837,7 @@ more = "[далі]"
 
 [lang.de]
 `
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	if len(ds) != 0 {
 		t.Fatalf("diags: %q", messages(ds))
 	}
@@ -849,12 +849,12 @@ more = "[далі]"
 			t.Errorf("more %s = %q, want %q", lang, got, want)
 		}
 	}
-	cfg, _ = parseScreens([]byte("[lang.ru]\nmore = \"\""))
+	cfg, _ = parseScreens([]byte("[lang.ru]\nmore = \"\""), nil)
 	if !slices.Equal(cfg.Langs, []string{"en", "ru"}) || cfg.MoreText("ru") != "" || cfg.MoreText("en") != "-- More --" {
 		t.Errorf("langs %q, more ru %q, more en %q", cfg.Langs, cfg.MoreText("ru"), cfg.MoreText("en"))
 	}
 	// Without more, the engine text in the language (session-language, section 7.2).
-	cfg, _ = parseScreens([]byte("[lang.ru]\n[lang.de]"))
+	cfg, _ = parseScreens([]byte("[lang.ru]\n[lang.de]"), nil)
 	if cfg.MoreText("ru") != "-- Дальше --" || cfg.MoreText("de") != "-- More --" {
 		t.Errorf("more ru %q, more de %q", cfg.MoreText("ru"), cfg.MoreText("de"))
 	}
@@ -868,7 +868,7 @@ func TestLangErrors(t *testing.T) {
 		`[lang.de]`,
 		`more = "a` + "\u200b" + `"`,
 	}, "\n")
-	cfg, ds := parseScreens([]byte(data))
+	cfg, ds := parseScreens([]byte(data), nil)
 	want := []string{
 		`screens/screens.toml:2:8: screen.lang: invalid language code "RU"`,
 		`screens/screens.toml:5:8: lang.de.more: zero-width grapheme U+200B`,
@@ -880,11 +880,11 @@ func TestLangErrors(t *testing.T) {
 	if cfg.Lang != "en" || !slices.Equal(cfg.Langs, []string{"de", "en"}) || cfg.MoreText("de") != "-- More --" {
 		t.Errorf("lang %q, langs %q, more de %q", cfg.Lang, cfg.Langs, cfg.MoreText("de"))
 	}
-	_, ds = parseScreens([]byte("[lang.ru]\nx = 1"))
+	_, ds = parseScreens([]byte("[lang.ru]\nx = 1"), nil)
 	if got := messages(ds); !slices.Equal(got, []string{`screens/screens.toml:2:1: unknown key "lang.ru.x"`}) {
 		t.Errorf("unknown key: %q", got)
 	}
-	cfg, ds = parseScreens([]byte("lang = 1"))
+	cfg, ds = parseScreens([]byte("lang = 1"), nil)
 	if len(ds) != 1 || !slices.Equal(cfg.Langs, []string{"en"}) {
 		t.Errorf("diags %q, langs %q", messages(ds), cfg.Langs)
 	}

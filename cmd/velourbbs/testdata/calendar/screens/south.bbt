@@ -1,0 +1,16 @@
++++
+[[item]]
+key = "M"
+do = "goto main"
++++
+date        {south.date}|
+date_full   {south.date_full}|
+date_short  {south.date_short live}|
+pora        {south.pora live}|
+pora_short  {south.pora_short live}|
+part        {south.part live}|
+hour        {south.hour}|
+hour_short  {south.hour_short live}|
+relative    {south.relative live}|
+full        {south.full}|
+sun         {south.sunrise} {south.noon live} {south.sunset}|

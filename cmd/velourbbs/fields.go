@@ -16,6 +16,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/schors/velourbbs/internal/bbs"
+	"github.com/schors/velourbbs/internal/calendar"
 	"github.com/schors/velourbbs/internal/provider"
 	"github.com/schors/velourbbs/internal/screen"
 )
@@ -93,6 +94,7 @@ func bbsFields(m *bbs.Model) []field {
 	previewClock(&sv, m.Config, false)
 	sv.Lang = m.Config.Lang
 	sv.Theme = string(m.Config.ThemeChoice)
+	sv.Calendars = calendarValues(m.Config, previewTime(m.Config.Zone), sv.Lang, nil)
 	// file.* and list.* have the values of page 1 of 1 without a file.
 	env := screen.Env{
 		Term:    previewTerm(),
@@ -124,6 +126,14 @@ func bbsFields(m *bbs.Model) []field {
 			w = digits(maxRows)
 		}
 		out = append(out, field{ref: r, width: w, sample: env.Value(r)})
+	}
+
+	// The fields of each calendar, the calendars in name order (screen-render, section 3.4).
+	for _, name := range slices.Sorted(maps.Keys(m.Config.Calendars)) {
+		for _, f := range calendar.FieldNames {
+			r := m.Config.Fields[name+"."+f].Ref
+			out = append(out, field{ref: r, width: r.Width(), sample: env.Value(r)})
+		}
 	}
 
 	argNames := map[string]bool{}
@@ -259,7 +269,8 @@ func writeFields(w io.Writer, list []field) error {
 }
 
 // setPaths is the paths of --set that a sample set holds, in the order of the registry
-// (screen-render, section 3.2). arg.<name> is not in a sample of velourbbs fields --sample.
+// (screen-render, section 3.2), without the fields of the calendars.
+// arg.<name> is not in a sample of velourbbs fields --sample.
 var setPaths = []string{
 	"term.type", "term.colors", "term.name", "term.ambiguous",
 	"term.background", "term.bg_color",
@@ -290,7 +301,7 @@ func writeSample(name string, list []field) error {
 	}
 	b.WriteString("\n[default.fields]\n")
 	for _, f := range list {
-		if slices.Contains(setPaths, f.ref.String()) {
+		if slices.Contains(setPaths, f.ref.String()) || f.ref.Calendar() != "" {
 			b.WriteString(tomlString(f.ref.String()) + " = " + tomlString(cleanText(f.sample)) + "\n")
 		}
 	}

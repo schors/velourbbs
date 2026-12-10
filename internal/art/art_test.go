@@ -13,7 +13,7 @@ import (
 
 // aliases is the [fields] of screens/screens.toml in the tests: w is term.cols.
 var aliases = func() screen.Fields {
-	r, err := screen.NewAlias("w", "term.cols")
+	r, err := screen.NewAlias("w", "term.cols", nil)
 	if err != nil {
 		panic(err)
 	}

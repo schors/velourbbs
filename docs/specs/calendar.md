@@ -5,9 +5,6 @@ the date and the time of day that the host computes from them, their fields and 
 Related parts: [screens-toml](screens-toml.md), [bbt-format](bbt-format.md), [live-screen](live-screen.md),
 [session-language](session-language.md), [screen-render](screen-render.md) and the [brandbook](../brand/brandbook.md).
 
-The [BBT guide](bbt-guide.md) teaches this specification. Keep the guide in sync:
-[bbt-guide](bbt-guide.md), section 3.
-
 ## 1. Goal
 
 The sysop adds a calendar of the format of [ladoga-calendar](https://github.com/schors/ladoga-calendar):
@@ -73,8 +70,8 @@ Each table `[calendar.<name>]` of `screens/screens.toml` adds one calendar.
 - The host loads the zone with the Go function `time.LoadLocation`.
   It does not read the zone file of the calendar (`time.timezone_file`).
 - The sun must rise, culminate and set in each date of the range at the place
-  in the zone, in this order, in the date (section 6). Else it is an error of `place`, or of the file
-  when the place and the zone are from the files.
+  in the zone, in this order, in the date (section 6). Else it is an error of `place` when the table sets it,
+  else of `zone` when the table sets it, else of the file.
   Example: a place at the longitude 170 with the zone `UTC` gives sunrises before the midnight.
 - With a place that is not the reference place, the names of the time of day stay.
   Example: "Утро на Неве" at a BBS in Berlin.
@@ -395,11 +392,12 @@ screens/ladoga-en.json:1:1: holidays[2].month: differs from screens/ladoga.json
 
 | Package | Content |
 |---|---|
-| `internal/calendar` | The definitions file, its checks, the sun of section 6, the date of section 7, the time of day of section 8 and the rows of the strip. It has no I/O and takes the instant as a value. |
-| `internal/config` | `[calendar.<name>]`, the read of the files and the check of the place. |
+| `internal/calendar` | The definitions file, its checks, the sun of section 6, the date of section 7, the time of day of section 8, the values of the fields, their largest widths and the rows of the strip. It has no I/O and takes the instant as a value. |
+| `internal/config` | `[calendar.<name>]`, the read of the files, the check of the place, the width of a value and the values of the calendars at an instant. |
 | `internal/bbt` | The strip area token. |
-| `internal/screen` | The fields `<name>.*`, the largest widths and the strip area in the render. |
-| `internal/menu` | The values of each show and the ticks of the strip area. |
+| `internal/screen` | The fields `<name>.*` and the strip area in the render. |
+| `internal/server` | The values of each show and of each tick. |
+| `internal/menu` | The ticks of the strip area. |
 | `cmd/velourbbs` | `velourbbs preview` and `velourbbs fields`. |
 
 ## 14. Acceptance

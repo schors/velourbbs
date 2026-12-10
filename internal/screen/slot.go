@@ -102,6 +102,9 @@ const durationWidth = 14
 // slotWidth gives the largest width of the value of the live field ref with the layout layout
 // (live-screen, section 3.1). ref ticks. A layout "" is the layout of Session.Time.
 func (e *Env) slotWidth(ref Ref, layout string) int {
+	if ref.kind == refCalendar {
+		return ref.width
+	}
 	switch ref.session {
 	case bbsTime:
 		if layout == "" {

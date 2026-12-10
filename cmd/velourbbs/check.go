@@ -44,7 +44,12 @@ func check(args []string, dir string, fsys fs.FS, stderr io.Writer) int {
 	m, ds := bbs.Load(fsys)
 	if !slices.ContainsFunc(ds, func(d screen.Diag) bool { return d.File == config.File && !d.Warning }) {
 		// The model is nil after an error in another file, so the path comes from a second load.
-		cfg, _ := config.Load(fsys)
+		var cfg config.Config
+		if m != nil {
+			cfg = m.Config
+		} else {
+			cfg, _ = config.Load(fsys)
+		}
 		ds = append(ds, store.Check(storePath(dir, cfg.Store.Path), cfg.Store.Path)...)
 		ds.Sort()
 	}
