@@ -346,7 +346,7 @@ cmd_body() {
     die "#$n has no agent marker: an agent edits only an agent post"
   body=$(sed '1{/^Agent: /{N;/\n$/d;s/^[^\n]*\n//}}' | post)
   # A PR body keeps its "Closes #<n>" lines, so the merge closes the issue.
-  closes=$(jq -r '.body // ""' <<<"$issue" | grep -E '^Closes #[0-9]+$' || true)
+  closes=$(jq -r '.body // ""' <<<"$issue" | sed 's/\r$//' | grep -E '^Closes #[0-9]+$' || true)
   if [[ -n $closes ]] && ! grep -qE '^Closes #[0-9]+$' <<<"$body"; then
     body+=$'\n\n'"$closes"
   fi
@@ -396,11 +396,12 @@ diff_lines() {
       { print f ":" n; n++ }'
 }
 
-# check_review JSON: refuse JSON that is not a review.
+# check_review JSON: refuse JSON that is not one review.
 check_review() {
-  jq -e 'type == "object" and (.model | type == "string") and (.model | test("^[^\n]+$"))
-    and (.position | type == "string") and (.findings | type == "array")
-    and all(.findings[]; (.body | type == "string"))' <<<"$1" >/dev/null 2>&1 ||
+  jq -se 'length == 1 and (.[0] | type == "object" and (.model | type == "string")
+    and (.model | test("^[^\n]+$")) and (.position | type == "string")
+    and (.findings | type == "array") and all(.findings[]; (.body | type == "string")))' \
+    <<<"$1" >/dev/null 2>&1 ||
     die "bad review JSON"
 }
 

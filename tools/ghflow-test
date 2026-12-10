@@ -283,6 +283,22 @@ run body 4 <<<"New."
 ok
 has "$LOG" '{"body":"Agent: Test Model 1\n\nNew.\n\nCloses #3"}'
 
+name="body keeps a Closes line with a CRLF end"
+reset
+respond GET /issues/4 200 '{"body":"Agent: Other\r\n\r\nOld.\r\n\r\nCloses #3\r\n"}'
+respond PATCH /issues/4 200 '{}'
+run body 4 <<<"New."
+ok
+has "$LOG" '{"body":"Agent: Test Model 1\n\nNew.\n\nCloses #3"}'
+
+name="body does not join a Closes line with a CR inside"
+reset
+respond GET /issues/4 200 '{"body":"Agent: Other\n\nOld.\n\nCloses #1\r2\n"}'
+respond PATCH /issues/4 200 '{}'
+run body 4 <<<"New."
+ok
+has "$LOG" '{"body":"Agent: Test Model 1\n\nNew."}'
+
 name="body does not add a Closes line when the new body has one"
 reset
 respond GET /issues/4 200 '{"body":"Agent: Other\n\nOld.\n\nCloses #3"}'
@@ -408,6 +424,12 @@ has "$T/err" "not the PR head"
 name="review refuses bad JSON"
 reset
 run review 8 <<<'{"model":"M"}'
+refused
+nocall
+
+name="review --check refuses two reviews"
+reset
+run review --check <<<"$REVIEW$REVIEW"
 refused
 nocall
 
