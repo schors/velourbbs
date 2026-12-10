@@ -367,6 +367,16 @@ Each screen with a header shows the station time. It ends the key row, flush wit
 
 The entry has no clock. A screen whose keys leave no room for it has no clock either.
 
+### Day strip
+
+```text
+        Восход 09:15         Закат 16:09                                   09:16
+        █████▓▓▓▓▓█████▓▓▓▓▓▓░░░░░░░░░░░░░▒▒▒▒▒▒▒▒▒▒▒▒▒░░░░░░░░░░░░▒▒▒▒▒▒▒▒▒▒▒▒▒
+                                                ▲ 22:34 · Первый сон в шхерах
+```
+
+The day of a calendar from sunrise to sunrise ([calendar](../specs/calendar.md), section 10). Each pora takes the width of its length, so a winter day is narrow. Day poras in `gold`, night poras in `dim`, the mark in `hi`, the times and the pora name in `dim`. The mark moves while the screen waits for a key. The strip fills the column; it needs 24 cells.
+
 ### Comment and the next entry
 
 ```text

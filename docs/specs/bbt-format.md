@@ -115,6 +115,7 @@ In art, only [art-format](art-format.md), sections 4 and 5, defines the tokens.
 | `{><name>.ans}` | Art insert of the art `<name>.ans`. Sections 3.4 and 6.2. |
 | `{>file}` | The file area of a file screen: [file-view](file-view.md), section 3.1. Section 6.7. |
 | `{>pick}` | The pick area of a screen with `pick`: [text-pick](text-pick.md), section 5. Section 6.7. |
+| `{><calendar>.strip}` | The strip area of a calendar: [calendar](calendar.md), section 10. Section 6.7. |
 | `{#each}` `{/each}` | A list line of a list screen: [list-view](list-view.md), section 5. |
 | `{@<id>}` `{/@}` | Reserved for marks. An error in the MVP. |
 | `{<punctuation>...}` | Each other token that starts with ASCII punctuation is reserved for new tokens. An error. |
@@ -127,11 +128,11 @@ In art, only [art-format](art-format.md), sections 4 and 5, defines the tokens.
 ### 3.4. Includes and art inserts
 
 - An include or an art insert must be the only content of its source line.
-  `{>file}` and `{>pick}` have the rules of section 6.7.
+  An area token has the rules of section 6.7.
 - An include inserts the body lines of the fragment in place of its line.
 - The host finds the file of an include and of an art insert in the session language
   ([session-language](session-language.md), section 4).
-- An include of a name without `_`, except `{>file}` and `{>pick}`, is an error. A missing file is an error
+- An include of a name without `_`, except an area token, is an error. A missing file is an error
   in each screen set that does not find it ([session-language](session-language.md), section 6).
 - Includes can nest. An include cycle is an error.
 - After an include, the style is the style before the include.
@@ -156,6 +157,7 @@ In art, only [art-format](art-format.md), sections 4 and 5, defines the tokens.
 | `row.*`, `list.*` | — | The fields of a list screen: [list-view](list-view.md), section 6. |
 | `session.*`, `bbs.*` | — | The fields of the session and of the BBS: [session-fields](session-fields.md), section 2. |
 | `pick.*` | — | The fields of the shown text of a pick: [text-pick](text-pick.md), section 7. |
+| `<calendar>.*` | — | The fields of a calendar: [calendar](calendar.md), section 9. |
 
 - A path matches `[a-z][a-z0-9_]*(\.[A-Za-z0-9_]+)?`. A path without a dot is an alias.
   A field token with a path of the registry can have the live mark after the path
@@ -338,10 +340,10 @@ Example: the key row stays at the bottom of the terminal at 24 and at 43 rows.
 
 ### 6.7. Area lines
 
-An "area token" is `{>file}` ([file-view](file-view.md), section 3.1) or `{>pick}`
-([text-pick](text-pick.md), section 5). The "area" is the rows that the area token gives,
-empty rows included: the H rows of a file page ([file-view](file-view.md), section 3.2)
-or the `rows` rows of a pick area. The source line of an area token is an "area line".
+An "area token" is `{>file}` ([file-view](file-view.md), section 3.1), `{>pick}`
+([text-pick](text-pick.md), section 5) or `{><calendar>.strip}` ([calendar](calendar.md), section 10).
+The "area" is the rows that the area token gives, empty rows included: the H rows of a file page
+([file-view](file-view.md), section 3.2), the `rows` rows of a pick area or the 3 rows of a strip area. The source line of an area token is an "area line".
 
 - The text of the area line before the area token is the "left part".
   The text after it is the "right part". A part can be empty.
@@ -361,7 +363,8 @@ or the `rows` rows of a pick area. The source line of an area token is an "area 
 - The cells of an area row after its text are spaces in `normal`.
 - Each row of the area line starts in the style at the start of the line.
   So the parts give the same cells on each row.
-- The area rows have the styles of their text ([file-view](file-view.md), sections 5 and 6).
+- The area rows have the styles of their text ([file-view](file-view.md), sections 5 and 6,
+  [calendar](calendar.md), section 10.3).
   The right part starts in the style at the area token.
   After the area line, the style is the style at the end of the right part.
 - An error of an area line has the position of the area token

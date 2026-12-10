@@ -20,7 +20,7 @@ and go, flickering candles, glints, a sweep along a row, lightning and stars tha
   The "show time" is the time of the show.
 - A "live field" is a field token with the live mark (section 3).
 - A "slot" is the run of cells that the render gives a live field on the shown page.
-- A "live page" is a shown page with a slot or with an effect.
+- A "live page" is a shown page with a slot, with an effect or with a strip area ([calendar](calendar.md), section 10).
 - A "tick" writes the new values into the slots of a live page at a whole second (section 4).
 - The "base" is the render of the show or of the last cursor move in a list screen
   ([menu-nav](menu-nav.md), section 5.3), with the slot values of the last tick.
@@ -57,7 +57,8 @@ layout = '"' { any character except '"' and '}' } '"'
   a token with an alias takes no mark.
 - In art, a field token has the same form ([art-format](art-format.md), section 4).
   A layout makes the token long, so an alias is the short form in art.
-- These fields change while a page is shown: `bbs.time`, `session.online`, `bbs.uptime` and `bbs.sessions`.
+- These fields change while a page is shown: `bbs.time`, `session.online`, `bbs.uptime`, `bbs.sessions`
+  and the fields of a calendar ([calendar](calendar.md), section 9).
   The mark on each other field is valid and gives no slot: the field shows its value of the show.
 - The mark is not a part of the path. A condition ([bbt-format](bbt-format.md), section 5) cannot have it.
   `{#if}` and `when` use the values of the show.
@@ -82,7 +83,8 @@ layout = '"' { any character except '"' and '}' } '"'
     of `[screen] zone` from 2000 to 2100 (the Go method `time.Time.ZoneBounds` gives the periods of the zone).
     Each other element and each other character has the width of its value;
   - `session.online` and `bbs.uptime`: 14 cells, the width of `9999d 23:59:59`;
-  - `bbs.sessions`: the digits of `max_conns` ([bbs-toml](bbs-toml.md), section 3.3).
+  - `bbs.sessions`: the digits of `max_conns` ([bbs-toml](bbs-toml.md), section 3.3);
+  - a field of a calendar: its largest width ([calendar](calendar.md), section 9).
 - A slot of the natural width aligns left. A value pads with spaces or cuts at the end
   by the rule of a fixed-width field ([bbt-format](bbt-format.md), section 4.3).
 - A value wider than its slot, for example a value of `--set` in `velourbbs preview`, is cut.
@@ -92,8 +94,10 @@ layout = '"' { any character except '"' and '}' } '"'
 
 ## 4. Live page
 
-- The host ticks a live page with a slot at each whole second of the clock of the server.
-- A tick takes the values of the session fields again ([session-fields](session-fields.md), section 2).
+- The host ticks a live page with a slot or with a strip area at each whole second of the clock of the server.
+- A tick renders each strip area again ([calendar](calendar.md), section 10.4).
+- A tick takes the values of the session fields ([session-fields](session-fields.md), section 2)
+  and of the calendars ([calendar](calendar.md), section 9) again.
   It fits the value of each slot to the slot and writes its graphemes into the base.
   It does not evaluate `{#if}` or `when` and does not render the page. The cells outside the slots,
   the rows and the enabled items stay.
@@ -481,7 +485,8 @@ A star of the screen becomes bright and fades.
   `<duration>`: a duration of the Go function `time.ParseDuration` from 1 ms to 1 h. Examples: `+1s`, `+250ms`.
   A wait is not a key. It gives no `key` line.
 - The preview has a fixed clock. It starts at the time of [session-fields](session-fields.md), section 4.
-  Only a wait moves it. A wait moves `bbs.time`, `session.online` and `bbs.uptime`.
+  Only a wait moves it. A wait moves `bbs.time`, `session.online`, `bbs.uptime` and the instant of a calendar
+  ([calendar](calendar.md), section 11).
   A value of `--set` stays fixed.
 - The random source has the fixed seed `(1, 2)`. So the output is the same at each run.
 - During a wait, the session makes the ticks and the frames of sections 4 and 5 in order, with the fixed clock.

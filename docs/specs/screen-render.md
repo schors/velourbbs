@@ -118,7 +118,8 @@ renders a screen and writes its cell dump to the standard output.
 - The default size is 80x24. `--size` is the only way to set the size.
 - `--set` sets `term.type`, `term.colors`, `term.name`, `term.ambiguous`,
   `term.bg_color`, `term.background`,
-  `arg.<name>` or a field of [session-fields](session-fields.md), section 4.
+  `arg.<name>`, a field of [session-fields](session-fields.md), section 4,
+  or a field of a calendar ([calendar](calendar.md), section 11).
   Example: `--set term.colors=256`.
   The defaults are `xterm`, 256, empty, 1, empty and empty.
   For `term.name`, the host removes the control characters and cuts the text to 40 graphemes
@@ -195,6 +196,7 @@ styles
   The provider is the provider of a `row.*` field, else `-`.
 - The fields are each path of the registry ([bbt-format](bbt-format.md), section 4.1)
   without `<...>`, in the order of the registry: `term.*`, `file.*`, `list.*`, `session.*`, `bbs.*` and `pick.*`.
+  Then the fields of each calendar ([calendar](calendar.md), section 9), the calendars in name order.
   Then `arg.<name>` for each argument of a screen, in name order.
   Then `row.num` and the fields of each provider that a screen uses ([list-view](list-view.md), section 4),
   the providers in name order.
