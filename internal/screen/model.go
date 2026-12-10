@@ -375,6 +375,14 @@ type FileArea struct {
 	AreaLine
 }
 
+// StripArea is the strip area {><calendar>.strip} of the calendar Cal (calendar, section 10.1).
+// Pos is the position of the token.
+type StripArea struct {
+	Cal string
+	Pos Pos
+	AreaLine
+}
+
 // AreaLine is the left and the right part of an area line (bbt-format, section 6.7):
 // Text, SetStyle and If segments. The condition of an If uses only term.cols.
 type AreaLine struct {
@@ -445,5 +453,6 @@ func (If) seg()        {}
 func (Include) seg()   {}
 func (ArtInsert) seg() {}
 func (FileArea) seg()  {}
+func (StripArea) seg() {}
 func (ListLine) seg()  {}
 func (LineEnd) seg()   {}

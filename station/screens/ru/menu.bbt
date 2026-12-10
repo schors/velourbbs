@@ -45,6 +45,9 @@ do = "logoff"
 
   {!gold}■  Заметка дня{!}  {!ctl}{pick.title}{!}{~}{#if item.ENTER}{!hi}Enter{!} {!ctl}Читать{!}{/if}  
   {!frame}│{!}  {>pick}  {!frame}│{!}  
+
+  {!gold}■  {ladoga.date live}{!}
+  {>ladoga.strip}  
 {~}
   {!hi}1 2 3{!} {!ctl}Открыть{!}    {!hi}Esc{!} {!ctl}Ко входу{!}    {!hi}Q{!} {!ctl}Выход{!}{~}{!dim}{clock}{!}  
 

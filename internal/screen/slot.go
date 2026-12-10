@@ -30,17 +30,19 @@ func liveValue(ref Ref, layout string, env *Env) []Grapheme {
 	return env.Text(ref)
 }
 
-// Tick gives the page p with the values of sv in its slots (live-screen, section 4).
+// Tick gives the page p with the values of sv in its slots and its strip areas (live-screen, section 4).
 // It fits the value of each slot to the slot and writes the graphemes of its run.
 // The styles and the other cells stay. A cut through a wide grapheme at the edge of a run
-// leaves a space. Tick does not change the rows of p: it copies each row with a slot.
+// leaves a space. It renders the rows of each strip area again (calendar, section 10.4).
+// Tick does not change the rows of p: it copies each row that it changes.
 func (p Page) Tick(sv SessionValues) Page {
-	if len(p.Slots) == 0 {
+	if !p.Live() {
 		return p
 	}
 	env := &Env{Session: sv}
 	rows := slices.Clone(p.Rows)
 	copied := map[int]bool{}
+	p.tickStrips(sv, rows, copied)
 	var cells []Cell
 	for _, s := range p.Slots {
 		if !copied[s.Row] {
@@ -67,6 +69,9 @@ func (p Page) Tick(sv SessionValues) Page {
 	p.Rows = rows
 	return p
 }
+
+// Live reports whether p ticks: it has a slot or a strip area (live-screen, sections 2 and 4).
+func (p Page) Live() bool { return len(p.Slots) > 0 || len(p.Strips) > 0 }
 
 // Grid gives the cells of all terminal rows of p, term.rows rows of term.cols cells:
 // the base with the layer of p (live-screen, section 2). A cell of a fill row is a space:

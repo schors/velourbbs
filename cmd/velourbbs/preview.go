@@ -204,6 +204,7 @@ func preview(args []string, fsys fs.FS, stdout, stderr io.Writer) int {
 		values := func(ss *menu.Session) screen.SessionValues {
 			v := clockValues(sv, svSet, start, t.now)
 			v.Calendars = calendarValues(m.Config, t.now, ss.Lang(), calSet)
+			v.Strip = m.Config.CalendarStrip(t.now, ss.Lang()) // a strip keeps the instant (calendar, section 11)
 			return v
 		}
 		ss := menu.New(m, t, name, argVals, choice, sv.Lang, values)
@@ -213,6 +214,7 @@ func preview(args []string, fsys fs.FS, stdout, stderr io.Writer) int {
 	cfg := m.Config
 	cfg.ThemeChoice = choice
 	sv.Calendars = calendarValues(cfg, previewTime(cfg.Zone), sv.Lang, calSet)
+	sv.Strip = cfg.CalendarStrip(previewTime(cfg.Zone), sv.Lang)
 	for p := range menu.Pages(cfg, s, term, argVals, sv, previewTime(cfg.Zone)) {
 		if err := writePage(stdout, p); err != nil {
 			_, _ = fmt.Fprintf(stderr, "velourbbs preview: %v\n", err)

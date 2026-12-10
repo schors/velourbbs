@@ -6,8 +6,11 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
+	"github.com/schors/velourbbs/internal/bbt"
+	"github.com/schors/velourbbs/internal/calendar"
 	"github.com/schors/velourbbs/internal/config"
 	"github.com/schors/velourbbs/internal/screen"
 )
@@ -129,6 +132,46 @@ func TestLiveListMove(t *testing.T) {
 	want := []string{
 		"page: Main", "page: 15:04:05", "frame 06.000: 15:04:06|>a.txt| b.txt", "wait +1s",
 		"update: 15:04:06| a.txt|>b.txt", "frame 07.000: 15:04:07| a.txt|>b.txt", "wait +1s",
+	}
+	if !errors.Is(err, io.EOF) || !slices.Equal(ft.log, want) {
+		t.Errorf("err %v, log:\n%s\nwant:\n%s", err, strings.Join(ft.log, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// stripValues gives the values of a session on f: the strip of each calendar shows the second of the clock
+// of f in its sun row (calendar, section 10).
+func stripValues(f *fakeTerm) Values {
+	return func(*Session) screen.SessionValues {
+		now := f.Now()
+		return screen.SessionValues{Strip: func(cal string, _ int) calendar.Strip {
+			return calendar.Strip{{{Col: 0, Text: cal + now.Format("05"), Kind: calendar.StripText}}}
+		}}
+	}
+}
+
+// stripSettings is the settings of the load of the tests of the strip area: the calendar day.
+var stripSettings = bbt.Settings{Layout: screen.Layout{Width: screen.WidthLimits{Min: 24, Max: 80}}, Calendars: []string{"day"}}
+
+// A page with a strip area and no slot ticks: each tick renders the strip area again (calendar, section 10.4).
+func TestLiveStrip(t *testing.T) {
+	ss := loadFS(t, fstest.MapFS{"screens/main.bbt": {Data: []byte("+++\n[[item]]\nkey = \"G\"\ndo = \"logoff\"\n+++\nX\n{>day.strip}\n")}},
+		stripSettings)
+	ft := &fakeTerm{cols: []int{80}, keys: []string{"+2s"}}
+	_, err := runSession(ft, config.Config{}, ss, "main", stripValues(ft))
+	want := []string{"page: X", "frame 06.000: X|day06||", "frame 07.000: X|day07||", "wait +2s"}
+	if !errors.Is(err, io.EOF) || !slices.Equal(ft.log, want) {
+		t.Errorf("err %v, log:\n%s\nwant:\n%s", err, strings.Join(ft.log, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// A cursor move in a list screen keeps the strip area of the last tick (live-screen, section 4).
+func TestLiveListStrip(t *testing.T) {
+	ss := loadFS(t, listFS("{>day.strip}\n"), stripSettings)
+	ft := &fakeTerm{cols: []int{80}, keys: []string{"L", "+1s", "DOWN", "+1s"}}
+	_, err := runSession(ft, config.Config{Start: "main"}, ss, "main", stripValues(ft))
+	want := []string{
+		"page: Main", "page: day05", "frame 06.000: day06|||>a.txt| b.txt", "wait +1s",
+		"update: day06||| a.txt|>b.txt", "frame 07.000: day07||| a.txt|>b.txt", "wait +1s",
 	}
 	if !errors.Is(err, io.EOF) || !slices.Equal(ft.log, want) {
 		t.Errorf("err %v, log:\n%s\nwant:\n%s", err, strings.Join(ft.log, "\n"), strings.Join(want, "\n"))

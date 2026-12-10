@@ -3,6 +3,9 @@
 key = "S"
 do = "goto south"
 [[item]]
+key = "T"
+do = "goto strip"
+[[item]]
 key = "G"
 do = "logoff"
 +++

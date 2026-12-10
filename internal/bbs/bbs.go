@@ -5,6 +5,8 @@ package bbs
 
 import (
 	"io/fs"
+	"maps"
+	"slices"
 
 	"github.com/schors/velourbbs/internal/bbt"
 	"github.com/schors/velourbbs/internal/config"
@@ -48,5 +50,6 @@ func Load(fsys fs.FS) (*Model, screen.Diags) {
 func Settings(cfg config.Config) bbt.Settings {
 	return bbt.Settings{
 		Theme: cfg.Theme, Layout: cfg.Layout, Fields: cfg.Fields, Langs: cfg.Langs, LangTables: len(cfg.LangMore) > 0,
+		Calendars: slices.Sorted(maps.Keys(cfg.Calendars)),
 	}
 }

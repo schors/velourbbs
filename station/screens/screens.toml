@@ -13,6 +13,13 @@ zone = "UTC"
 [fields]
 clock = 'bbs.time live "15:04:05 MST"'
 
+# The calendar of the Russian menu (docs/specs/calendar.md). ladoga.json is
+# ladoga-definitions.json of https://github.com/schors/ladoga-calendar, CC0 1.0.
+# The calendar has its own zone, Europe/Moscow, from the file.
+[calendar.ladoga]
+files = ["ladoga.json"]
+lang = "ru"
+
 [lang.ru]
 more = "  Любая клавиша Дальше"
 
@@ -54,6 +61,10 @@ md_link   = "#c4a258 underline"
 md_mark   = "gold"
 md_frame  = "frame"
 md_dim    = "dim"
+strip_day   = "gold"
+strip_night = "dim"
+strip_mark  = "hi"
+strip_text  = "dim"
 
 [theme.256]
 normal = "248/16"

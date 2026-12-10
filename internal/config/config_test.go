@@ -56,11 +56,13 @@ func TestDefaults(t *testing.T) {
 	if cfg.Align != screen.AlignCenter || cfg.VAlign != screen.VAlignTop || cfg.Fill != screen.FillNone || cfg.Gutter != 0 {
 		t.Errorf("layout = %+v", cfg.Layout)
 	}
-	// The base theme of screens-toml, section 3.2, with the md_* styles of file-view, section 4.
+	// The base theme of screens-toml, section 3.2, with the md_* styles of file-view, section 4,
+	// and the strip_* styles of calendar, section 10.3.
 	want := map[string]string{
 		"normal": "7/0", "more": "15/0", "select": "0/7", "md_h1": "15/0 bold", "md_h2": "15/0 bold", "md_h3": "15/0",
 		"md_strong": "15/0 bold", "md_em": "14/0", "md_code": "10/0", "md_link": "14/0 underline",
 		"md_mark": "11/0", "md_frame": "8/0", "md_dim": "8/0",
+		"strip_day": "11/0", "strip_night": "4/0", "strip_mark": "15/0", "strip_text": "7/0",
 	}
 	if len(cfg.Theme) != len(want) {
 		t.Errorf("theme = %v", cfg.Theme)
@@ -126,7 +128,7 @@ w = "term.cols"
 		"more":   "-/-",
 		"select": "0/7",
 	}
-	if len(cfg.Theme) != len(want)+len(mdStyles) {
+	if len(cfg.Theme) != len(want)+len(mdStyles)+len(stripStyles) {
 		t.Errorf("theme = %v", cfg.Theme)
 	}
 	for name, text := range want {
@@ -626,7 +628,7 @@ more   = "1"
 		"select": "0/7",
 	}
 	th := dark(cfg, 256)
-	if len(th) != len(want)+len(mdStyles) {
+	if len(th) != len(want)+len(mdStyles)+len(stripStyles) {
 		t.Errorf("theme.256 = %v", th)
 	}
 	for name, text := range want {

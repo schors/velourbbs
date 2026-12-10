@@ -140,8 +140,8 @@ func TestStationSettingsError(t *testing.T) {
 		t.Fatal(err)
 	}
 	tests := []struct{ line, want string }{
-		{`gold   = #b8902f`, "screens/screens.toml:28:10: unexpected character U+0023 '#' at start of value\n"},
-		{`gold   = "#b8902g"`, `screens/screens.toml:28:10: theme.default.gold: invalid style "#b8902g": invalid colour "#b8902g"` + "\n"},
+		{`gold   = #b8902f`, "screens/screens.toml:35:10: unexpected character U+0023 '#' at start of value\n"},
+		{`gold   = "#b8902g"`, `screens/screens.toml:35:10: theme.default.gold: invalid style "#b8902g": invalid colour "#b8902g"` + "\n"},
 	}
 	for _, tt := range tests {
 		bad := strings.Replace(string(data), `gold   = "#b8902f"`, tt.line, 1)

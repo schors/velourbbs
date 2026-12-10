@@ -1007,6 +1007,24 @@ func (f rowsTerm) Page(p screen.Page) error {
 // the list line.
 func loadList(t *testing.T, head string) map[string]*screen.Screen {
 	t.Helper()
+	return loadFS(t, listFS(head), bbt.Settings{Layout: screen.Layout{Width: screen.WidthLimits{Min: 20, Max: 80}}})
+}
+
+// loadFS loads the screens of fsys with the settings st and a theme with the names of the tests.
+func loadFS(t *testing.T, fsys fstest.MapFS, st bbt.Settings) map[string]*screen.Screen {
+	t.Helper()
+	st.Theme = map[string]screen.Style{"normal": {}, "more": {}, "md_code": {}, "md_dim": {}}
+	sets, ds := bbt.Load(fsys, st)
+	ss := sets["en"]
+	ds = bbs.Check(config.Config{Start: "main", Lang: "en", Langs: []string{"en"}}, bbt.Sets{"en": ss}, ds)
+	if len(ds) > 0 {
+		t.Fatalf("load: %v", ds)
+	}
+	return ss
+}
+
+// listFS gives the files of a BBS with a list screen list: head, then its list line.
+func listFS(head string) fstest.MapFS {
 	fsys := fstest.MapFS{
 		"screens/main.bbt": {Data: []byte("+++\n[[item]]\nkey = \"L\"\ndo = \"gosub list\"\n+++\nMain\n")},
 		"screens/list.bbt": {Data: []byte(`+++
@@ -1032,14 +1050,7 @@ do = "back"
 	for _, name := range []string{"a", "b", "c", "d", "e"} {
 		fsys["content/d/"+name+".txt"] = &fstest.MapFile{Data: []byte(strings.ToUpper(name) + "\n")}
 	}
-	theme := map[string]screen.Style{"normal": {}, "more": {}, "md_code": {}, "md_dim": {}}
-	sets, ds := bbt.Load(fsys, bbt.Settings{Theme: theme, Layout: screen.Layout{Width: screen.WidthLimits{Min: 20, Max: 80}}})
-	ss := sets["en"]
-	ds = bbs.Check(config.Config{Start: "main", Lang: "en", Langs: []string{"en"}}, bbt.Sets{"en": ss}, ds)
-	if len(ds) > 0 {
-		t.Fatalf("load: %v", ds)
-	}
-	return ss
+	return fsys
 }
 
 // The cursor of a list screen with select: UP and DOWN on a list page update the page,

@@ -336,15 +336,20 @@ var mdStyles = map[string]string{
 	"md_code": "10", "md_link": "14 underline", "md_mark": "11", "md_frame": "8", "md_dim": "8",
 }
 
-// baseValues gives the defaults of the base theme: normal, more, select and the md_* styles.
+// stripStyles is the strip_* styles of the base theme (calendar, section 10.3).
+var stripStyles = map[string]string{"strip_day": "11", "strip_night": "4", "strip_mark": "15", "strip_text": "7"}
+
+// baseValues gives the defaults of the base theme: normal, more, select, the md_* styles and the strip_* styles.
 func baseValues() map[string]value {
 	vs := map[string]value{
 		"normal": {spec: defaultNormalStyle}, "more": {spec: defaultMoreStyle}, "select": {spec: defaultSelectStyle},
 	}
-	for name, text := range mdStyles {
+	styles := maps.Clone(mdStyles)
+	maps.Copy(styles, stripStyles)
+	for name, text := range styles {
 		spec, err := screen.ParseStyle(text)
 		if err != nil {
-			panic("config: md style " + name + ": " + err.Error())
+			panic("config: style " + name + ": " + err.Error())
 		}
 		vs[name] = value{spec: spec}
 	}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,6 +16,7 @@ import (
 // is in a winter day of ladoga and in a summer day of south. The session language en has no file,
 // so the calendars use the file of lang (section 5). Each field of section 9 shows, with and without
 // the live mark and through an alias. --set replaces a value; --set bbs.time keeps the instant (section 11).
+// The screen strip shows the strip areas of both calendars.
 func TestCalendar(t *testing.T) {
 	out, errOut, status := runIn(t, "calendar", "check")
 	if out != "" || errOut != "" || status != 0 {
@@ -30,6 +32,13 @@ func TestCalendar(t *testing.T) {
 			"--set", "bbs.time=2026-06-21 12:00:00"}},
 		// Two waits of 1 h: the pora changes at the sunset, and the live fields tick (live-screen, section 7).
 		{"keys-main-80x24.dump", []string{"main", "--keys", "+1h,+1h"}},
+		// Strip areas at A = 24, 72 and 120 in a winter day (ladoga) and a summer day (south),
+		// with the mark text after the mark and before it (section 10).
+		{"strip-80x24.dump", []string{"strip"}},
+		{"strip-132x43.dump", []string{"strip", "--size", "132x43"}},
+		// The strip areas and a live pora tick over the sunset of ladoga: the mark moves,
+		// and the pora changes in the field and in the mark text.
+		{"keys-strip-80x24.dump", []string{"strip", "--keys", "+1h,+1h"}},
 	}
 	for _, tt := range tests {
 		out, errOut, status := runIn(t, "calendar", append([]string{"preview"}, tt.args...)...)
@@ -37,6 +46,13 @@ func TestCalendar(t *testing.T) {
 			t.Errorf("%s: stderr %q, status %d", tt.file, errOut, status)
 		}
 		golden(t, filepath.Join("testdata", "calendar", tt.file), out)
+	}
+	// A strip row that the screen area cuts gives a layout warning (screen-render, section 3.6).
+	out, errOut, status = runIn(t, "calendar", "check", "--size", "40x24")
+	for _, line := range []int{8, 10, 12, 13} {
+		if w := fmt.Sprintf("screens/strip.bbt:%d:1: warning: at 40x24: the row is ", line); !strings.Contains(out+errOut, w) || status != 0 {
+			t.Errorf("check --size 40x24: no %q in stdout %q, stderr %q, status %d", w, out, errOut, status)
+		}
 	}
 	out, errOut, status = runIn(t, "calendar", "fields")
 	if errOut != "" || status != 0 {

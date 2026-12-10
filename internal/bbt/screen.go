@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/schors/velourbbs/internal/calendar"
 	"github.com/schors/velourbbs/internal/content"
 	"github.com/schors/velourbbs/internal/provider"
 	"github.com/schors/velourbbs/internal/screen"
@@ -363,6 +364,22 @@ func (l *loader) resolve(u *unit, nodes []node, top bool) []screen.Seg {
 			line := l.areaLine(u, n.pos, "{>pick}", n.areaLine)
 			u.s.Pick.Parts = line
 			segs = append(segs, screen.PickArea{Pick: u.s.Pick, Pos: n.pos, AreaLine: line})
+		case stripArea:
+			if top {
+				u.at = n.pos
+			}
+			l.add(u, 1)
+			token := "{>" + n.cal + ".strip}"
+			if !slices.Contains(l.st.Calendars, n.cal) {
+				l.errorf(u, n.pos, false, "%s: unknown calendar %q", token, n.cal)
+				continue
+			}
+			line := screen.AreaLine{Left: l.resolve(u, n.left, false), Right: l.resolve(u, n.right, false)}
+			if aw, w := u.s.NarrowestArea(line); aw < calendar.StripMinWidth {
+				l.errorf(u, n.pos, false, "%s: the area width is %d at the width %d; the strip needs %d",
+					token, aw, w, calendar.StripMinWidth)
+			}
+			segs = append(segs, screen.StripArea{Cal: n.cal, Pos: n.pos, AreaLine: line})
 		case lineEnd:
 			if top {
 				u.at = n.pos
