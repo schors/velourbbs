@@ -30,18 +30,16 @@ The key `pick` of the front matter is a table:
 | `dir` | string | Required. The directory of the texts: a `<path>` of [file-view](file-view.md), section 2. |
 | `every` | string | Required. When the shown text changes: `"show"`, `"hour"`, `"day"` or `"week"`. Section 6. |
 | `rows` | integer | Required. The rows of the pick area, from 1 to 100. Section 5. |
-| `margin` | array of 2 integers | Optional. `[left, right]`: the empty cells left and right of the pick area. The default is `[0, 0]`. |
 
 - A file screen and a list screen cannot have `pick`.
 - `dir` is a literal. A token in `dir` is an error.
-- `margin` has the rules of `margin` of a file screen ([file-view](file-view.md), section 3).
 - A screen with `pick` has exactly one `{>pick}` (section 5).
 
 Example `screens/main.bbt`:
 
 ```
 +++
-pick = { dir = "daily", every = "day", rows = 4, margin = [2, 2] }
+pick = { dir = "daily", every = "day", rows = 4 }
 [[item]]
 key = "R"
 do = "gosub read"
@@ -51,7 +49,7 @@ key = "G"
 do = "logoff"
 +++
 {!title}Text of the day
-{>pick}
+  {>pick}  
 
 {#if item.R}{!key}R{!} Read more   {/if}{!key}G{!} Goodbye
 ```
@@ -81,16 +79,14 @@ Telnet is older than you. Why does a BBS still use it? **Read more.**
 
 ## 5. Pick area
 
-- `{>pick}` is the "pick area". It must be the only content of its source line.
+- `{>pick}` is the "pick area". Its source line is an area line ([bbt-format](bbt-format.md), section 6.7).
 - The pick area must be in the body of the screen: a `{>pick}` in a block, in a fragment
   or in a screen without `pick` is an error. A second `{>pick}` is an error.
-- The pick area starts `left` cells after the left edge of the screen area. The area width A
-  is W − `left` − `right`.
-- The host lays out the shown text at the area width: a Markdown text by
+- The host lays out the shown text at the area width A ([bbt-format](bbt-format.md), section 6.7): a Markdown text by
   [file-view](file-view.md), section 5, a plain text or a source by [file-view](file-view.md), section 6.
 - The pick area gives exactly `rows` rows: the first `rows` rows of the layout,
-  then empty rows up to `rows`. An empty row and a margin cell are spaces in `normal`.
-- A text that gives more than `rows` rows at W = `min` of the width limits
+  then empty rows up to `rows`.
+- A text that gives more than `rows` rows at the area width of W = `min` of the width limits
   ([bbt-format](bbt-format.md), section 6.1) is an error.
 
 ## 6. Choice
@@ -137,12 +133,12 @@ of a frame ([menu-nav](menu-nav.md), section 5), also after `back`, `top`, `them
 
 - `pick` in a file screen or in a list screen;
 - a missing `dir`, `every` or `rows`, an unknown key, a token in `dir`, an invalid `<path>`,
-  an unknown `every`, `rows` out of its range, and an error of `margin`;
+  an unknown `every` and `rows` out of its range;
 - a missing directory, an entry that is not a directory, and a directory without texts;
 - an error of a text, a `link` that is not a `<path>`, and an error of the file of a link.
   A text with an error of its link gives no value of `{pick.link}`;
-- a text that gives more than `rows` rows at the min width;
-- a screen with `pick` without `{>pick}`, and each error of `{>pick}` of section 5;
+- a text that gives more than `rows` rows at the area width of the min width;
+- a screen with `pick` without `{>pick}`, and each error of `{>pick}` and of its area line of section 5;
 - a `pick.*` field or a `{pick.<field>}` value in a screen without `pick`.
 
 An error of a text or of a link has the position of the key path `pick`
@@ -165,6 +161,7 @@ screens/main.bbt:2:8: pick: text "daily/long.md" gives more than 4 rows at width
 
 - A test covers each error of section 9.
 - A test shows the pick area with a short text and with a text of exactly `rows` rows.
+- A test shows a pick area in an area line with side borders at 80 and at 132 columns.
 - A test covers the choice: two sessions in one day show the same text, the next day shows
   another text, a cycle shows each text once, and `"show"` does not repeat the last text.
 - A test covers a link item: it is enabled on a text with a link and opens the file of the link,
