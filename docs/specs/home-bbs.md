@@ -88,11 +88,14 @@ Lamp stays the example BBS of the guides ([example-style](example-style.md)).
   the argument `title` in their kicker: the name of the guide, `Velour` for the features text,
   or the name of the text of Development.
 - The menu shows a note of the day below the sections ([text-pick](text-pick.md)): `pick` with
-  `dir = "daily"`, `every = "day"` and `rows = 3`, and the area line `     {>pick}  `
-  (5 spaces before the token, 2 after), after one empty row.
+  `dir = "daily"`, `every = "day"` and `rows = 3`, after one empty row.
   The row above the note has the kicker "Заметка дня" / "Note of the day" / "Dienos pastaba" in `gold`,
   the title of the note in `ctl` and, at the right edge, `Enter` "Читать" / "Read" / "Skaityti".
-  So the note follows "Comment and the next entry" of the brandbook, section 6: the text is indented 3.
+- The note is in a window with side borders: the area line `  {!frame}│{!}  {>pick}  {!frame}│{!}  `
+  ([bbt-format](bbt-format.md), section 6.7). The window has no top or bottom line.
+  The left border is at the left edge of the column, the right border at its right edge.
+  Each of the 3 rows has both borders, also an empty row. The text is 2 cells from each border:
+  columns 11 to 68 at 80 columns and 17 to 114 at 132.
 - `content/<lang>/daily/` has one note for each text of Development: one fact of the text in at most 3 rows
   at 80 columns. The front matter of a note has the `title` of its text in `inside` and the `link` to the text.
   `Enter` opens the text in `inside-read`.

@@ -44,7 +44,7 @@ do = "logoff"
   {!gold}03{!} {!gold}■{!}  {!ctl}About the station{!} {!frame}{~.}{!} {!dim}A little about the station{!}  
 
   {!gold}■  Note of the day{!}  {!ctl}{pick.title}{!}{~}{#if item.ENTER}{!hi}Enter{!} {!ctl}Read{!}{/if}  
-     {>pick}  
+  {!frame}│{!}  {>pick}  {!frame}│{!}  
 {~}
   {!hi}1 2 3{!} {!ctl}Open{!}    {!hi}Esc{!} {!ctl}To entry{!}    {!hi}Q{!} {!ctl}Quit{!}{~}{!dim}{clock}{!}  
 

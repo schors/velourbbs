@@ -12,9 +12,9 @@ page 1 80x24 fill spaces
 |        03 ■  About the station ............. A little about the station        |
 |                                                                                |
 |        ■  Note of the day  Texts and art                     Enter Read        |
-|           The station shows the guides through a symlink to the                |
-|           repository. A guide here and on GitHub is one and the same           |
-|           file.                                                                |
+|        │  The station shows the guides through a symlink to the       │        |
+|        │  repository. A guide here and on GitHub is one and the same  │        |
+|        │  file.                                                       │        |
 |                                                                                |
 |                                                                                |
 |                                                                                |
@@ -37,9 +37,9 @@ styles
 11: 1-8 248/16, 9-10 136/16, 11-11 248/16, 12-12 136/16, 13-14 248/16, 15-31 144/16, 32-32 248/16, 33-45 94/16, 46-46 248/16, 47-72 243/16, 73-80 248/16
 12: 1-80 248/16
 13: 1-8 248/16, 9-26 136/16, 27-28 248/16, 29-41 144/16, 42-62 248/16, 63-67 220/16, 68-68 248/16, 69-72 144/16, 73-80 248/16
-14: 1-80 248/16
-15: 1-80 248/16
-16: 1-80 248/16
+14: 1-8 248/16, 9-9 94/16, 10-71 248/16, 72-72 94/16, 73-80 248/16
+15: 1-8 248/16, 9-9 94/16, 10-71 248/16, 72-72 94/16, 73-80 248/16
+16: 1-8 248/16, 9-9 94/16, 10-71 248/16, 72-72 94/16, 73-80 248/16
 17: 1-80 248/16
 18: 1-80 248/16
 19: 1-80 248/16

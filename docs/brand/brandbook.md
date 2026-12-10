@@ -211,7 +211,7 @@ A terminal has one font and one size. Hierarchy comes from role, position and a 
 | `■` | Gems: sections, unread entries, kickers |
 | `∙` | The selection mark two columns left of an entry, list bullets, separators in meta |
 | `.....` | Dot leaders from an entry to its right column; `frame`, `gold` on the selected entry |
-| `│ ├─ └─` | Quote and code bars, the code tree |
+| `│ ├─ └─` | Quote and code bars, the code tree, the side borders of the note of the day on the menu |
 | `█ ▀ ▄` | Logotype pixels only |
 | `"` `-` `...` | Quotes, dash and ellipsis |
 
