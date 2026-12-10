@@ -50,9 +50,8 @@ type PickSpec struct {
 	Dir   string
 	Every Every
 	Rows  int
-	// Parts is the cells of the left and the right part of the area line of {>pick}
-	// (bbt-format, section 6.7).
-	Parts int
+	// Parts is the left and the right part of the area line of {>pick} (bbt-format, section 6.7).
+	Parts AreaLine
 	// Texts holds the texts of the directory in the order of the provider files (text-pick, section 4).
 	Texts []PickText
 }

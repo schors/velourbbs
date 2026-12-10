@@ -2,6 +2,7 @@ package screen_test
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -125,13 +126,13 @@ func TestRenderFileAreaLine(t *testing.T) {
 		t.Fatalf("diags: %v", ds)
 	}
 	s := sets["en"]["f"]
-	if s.FileScreen.Parts != 4 {
-		t.Fatalf("parts %d, want 4", s.FileScreen.Parts)
+	if n := s.FileScreen.Parts.Width(30); n != 4 {
+		t.Fatalf("parts %d, want 4", n)
 	}
 	env := &screen.Env{Term: screen.Term{Type: "ansi", Cols: 30, Rows: 10, Colors: 16}}
 
 	// W = 20, A = 20 - 2 - 2 = 16: the line of 19 cells wraps. The third row of the page is empty.
-	l := screen.ContentLayout(s.FileScreen, s.FileScreen.Contents["a.txt"], 20-s.FileScreen.Parts, theme)
+	l := screen.ContentLayout(s.FileScreen, s.FileScreen.Contents["a.txt"], s.AreaWidth(s.FileScreen.Parts, 30), theme)
 	p := screen.RenderFile(s, env, theme, screen.PageRows(l, screen.FilePage{N: 2}, 3), 1)
 	want := []string{"Top", "║ aaaa bbbb cccc   ║", "║ dddd             ║", "║                  ║", "End"}
 	if !slices.Equal(texts(p), want) {
@@ -197,5 +198,117 @@ func TestRenderPickAreaLine(t *testing.T) {
 	}
 	if want := []string{"[                  ]", "[                  ]", "[                  ]", "End"}; !slices.Equal(texts(p), want) {
 		t.Errorf("no text: rows %q, want %q", texts(p), want)
+	}
+}
+
+// The blocks of the parts of an area line (bbt-format, section 6.7): the host evaluates them
+// once for the line with term.cols, so each row of the area has the same parts.
+// W is term.cols from 20 to 40.
+func TestRenderAreaLineBlocks(t *testing.T) {
+	body := "{#if term.cols >= 30}{!title}>{#if term.cols >= 40}>{/if}{!}{/if}[{>pick}]{#if term.cols >= 30}={#else}.{/if}\n"
+	fsys := fstest.MapFS{
+		"screens/p.bbt": {Data: []byte("+++\npick = { dir = \"daily\", every = \"show\", rows = 2 }\n" +
+			"[[item]]\nkey = \"Q\"\ndo = \"logoff\"\n+++\n" + body)},
+		"screens/f.bbt":       {Data: []byte("+++\nfile = \"a.txt\"\n[[item]]\nkey = \"Q\"\ndo = \"logoff\"\n+++\n" + strings.Replace(body, "pick", "file", 1))},
+		"content/daily/a.txt": {Data: []byte("aaaa\n")},
+		"content/a.txt":       {Data: []byte("aaaa\n")},
+	}
+	sets, ds := bbt.Load(fsys, bbt.Settings{Theme: theme, Layout: screen.Layout{Width: screen.WidthLimits{Min: 20, Max: 40}}})
+	if ds.HasErrors() {
+		t.Fatalf("diags: %v", ds)
+	}
+	p, f := sets["en"]["p"], sets["en"]["f"]
+	tests := []struct {
+		cols int
+		aw   int    // the area width A
+		row  string // a row of the area without the spaces at its end
+	}{
+		{20, 17, "[aaaa" + strings.Repeat(" ", 13) + "]."},
+		{30, 26, ">[aaaa" + strings.Repeat(" ", 22) + "]="},
+		{40, 35, ">>[aaaa" + strings.Repeat(" ", 31) + "]="},
+		{50, 35, ">>[aaaa" + strings.Repeat(" ", 31) + "]="},
+	}
+	for _, tt := range tests {
+		if aw := p.AreaWidth(p.Pick.Parts, tt.cols); aw != tt.aw {
+			t.Errorf("%d columns: area width %d, want %d", tt.cols, aw, tt.aw)
+		}
+		empty := strings.Replace(tt.row, "aaaa", "    ", 1)
+		env := &screen.Env{Term: screen.Term{Type: "ansi", Cols: tt.cols, Rows: 10, Colors: 16}, Pick: p.Pick.Texts[0].Content}
+		var page screen.Page
+		for page = range screen.Render(p, env, theme, "more") {
+		}
+		if want := []string{tt.row, empty}; !slices.Equal(texts(page), want) {
+			t.Errorf("%d columns: pick rows %q, want %q", tt.cols, texts(page), want)
+		}
+		l := screen.ContentLayout(f.FileScreen, f.FileScreen.Contents["a.txt"], f.AreaWidth(f.FileScreen.Parts, tt.cols), theme)
+		page = screen.RenderFile(f, env, theme, screen.PageRows(l, screen.FilePage{N: 2}, 2), 1)
+		if want := []string{tt.row, empty}; !slices.Equal(texts(page), want) {
+			t.Errorf("%d columns: file rows %q, want %q", tt.cols, texts(page), want)
+		}
+		// {!} in the block sets normal: the bracket is in normal.
+		if tt.cols >= 30 {
+			if c := page.Rows[1][0]; c.Style != theme["title"] {
+				t.Errorf("%d columns: %v, want the style title", tt.cols, c)
+			}
+			if c := page.Rows[1][strings.Index(tt.row, "[")]; c.Style != theme["normal"] {
+				t.Errorf("%d columns: %v, want the style normal", tt.cols, c)
+			}
+		}
+	}
+}
+
+// The example of bbt-format, section 6.7: the window of the pick area and of the file area
+// on the screen of the example of section 6.1. The borders are at the terminal columns 12 and 69
+// at 80 columns, and 24 and 109 at 132 columns, on each row of the area.
+func TestRenderAreaLineWindow(t *testing.T) {
+	line := "{#if term.cols >= 132}      {/if}     ║  {>pick}  ║     {#if term.cols >= 132}      {/if}\n"
+	fsys := fstest.MapFS{
+		"screens/p.bbt": {Data: []byte("+++\npick = { dir = \"daily\", every = \"show\", rows = 2 }\n" +
+			"[[item]]\nkey = \"Q\"\ndo = \"logoff\"\n+++\n" + line)},
+		"screens/f.bbt": {Data: []byte("+++\nfile = \"a.txt\"\n[[item]]\nkey = \"Q\"\ndo = \"logoff\"\n+++\n" +
+			strings.Replace(line, "pick", "file", 1))},
+		"content/daily/a.txt": {Data: []byte("aaaa\n")},
+		"content/a.txt":       {Data: []byte("aaaa\n")},
+	}
+	layout := screen.Layout{Width: screen.WidthLimits{Min: 68, Max: 108}, Align: screen.AlignCenter, Gutter: 6}
+	sets, ds := bbt.Load(fsys, bbt.Settings{Theme: theme, Layout: layout})
+	if ds.HasErrors() {
+		t.Fatalf("diags: %v", ds)
+	}
+	p, f := sets["en"]["p"], sets["en"]["f"]
+	if aw, w := p.NarrowestArea(p.Pick.Parts); aw != 52 || w != 68 {
+		t.Errorf("narrowest area width %d at the width %d, want 52 at 68", aw, w)
+	}
+	// borders gives the terminal columns of the borders of each row.
+	borders := func(page screen.Page, margin int) [][]int {
+		var out [][]int
+		for _, row := range page.Rows {
+			var cols []int
+			for i, c := range row {
+				if c.Grapheme == "║" {
+					cols = append(cols, margin+i+1)
+				}
+			}
+			out = append(out, cols)
+		}
+		return out
+	}
+	for _, tt := range []struct{ cols, aw, left, right int }{{80, 52, 12, 69}, {132, 80, 24, 109}} {
+		if aw := p.AreaWidth(p.Pick.Parts, tt.cols); aw != tt.aw {
+			t.Errorf("%d columns: area width %d, want %d", tt.cols, aw, tt.aw)
+		}
+		want := [][]int{{tt.left, tt.right}, {tt.left, tt.right}}
+		env := &screen.Env{Term: screen.Term{Type: "ansi", Cols: tt.cols, Rows: 10, Colors: 16}, Pick: p.Pick.Texts[0].Content}
+		var page screen.Page
+		for page = range screen.Render(p, env, theme, "more") {
+		}
+		if got := borders(page, p.Margin(tt.cols)); !reflect.DeepEqual(got, want) {
+			t.Errorf("%d columns: pick borders %v, want %v", tt.cols, got, want)
+		}
+		l := screen.ContentLayout(f.FileScreen, f.FileScreen.Contents["a.txt"], f.AreaWidth(f.FileScreen.Parts, tt.cols), theme)
+		page = screen.RenderFile(f, env, theme, screen.PageRows(l, screen.FilePage{N: 2}, 2), 1)
+		if got := borders(page, f.Margin(tt.cols)); !reflect.DeepEqual(got, want) {
+			t.Errorf("%d columns: file borders %v, want %v", tt.cols, got, want)
+		}
 	}
 }

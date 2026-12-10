@@ -282,17 +282,30 @@ func isAreaToken(p piece) bool {
 }
 
 // areaLine reads an area line: ps[i] is its first area token (section 6.7).
-// A part has only text runs and style tokens. Each other token of a part is an error;
-// the part skips it. Each error of the parts has the position of the area token.
+// A part has only text runs, style tokens and blocks that open and close in the part.
+// Each other token of a part is an error; the part skips it.
+// Each error of the parts has the position of the area token.
 func (s *scanner) areaLine(row int, ps []piece, i int) {
 	pos := screen.Pos{File: s.d.File, Line: row, Col: ps[i].col}
 	s.token, s.tokenPos = "{"+ps[i].text+"}", pos
 	var parts [2][]node
 	for k, part := range [2][]piece{ps[:i], ps[i+1:]} {
+		var open []*ifNode // the open blocks of the part
+		add := func(n node) {
+			if len(open) == 0 {
+				parts[k] = append(parts[k], n)
+				return
+			}
+			if top := open[len(open)-1]; top.inElse {
+				top.els = append(top.els, n)
+			} else {
+				top.then = append(top.then, n)
+			}
+		}
 		var text []screen.Grapheme
 		flush := func() {
 			if len(text) > 0 {
-				parts[k] = append(parts[k], screen.Text{Graphemes: text})
+				add(screen.Text{Graphemes: text})
 				text = nil
 			}
 		}
@@ -304,17 +317,23 @@ func (s *scanner) areaLine(row int, ps []piece, i int) {
 			flush()
 			s.graphemes(row, p.col+1, p.text, nil)
 			at := screen.Pos{File: s.d.File, Line: row, Col: p.col}
-			if p.text[0] == '!' {
+			switch p.text[0] {
+			case '!':
 				if st, ok := s.styleNode(at, p.text[1:]); ok {
-					parts[k] = append(parts[k], st)
+					add(st)
 				}
-				continue
-			}
-			if kind := s.partToken(row, p); kind != "" {
-				s.errorf(row, p.col, "%s %q in the area line", kind, "{"+p.text+"}")
+			case '#', '/':
+				open = s.partBlock(at, p.text, open, add)
+			default:
+				if kind := s.partToken(row, p); kind != "" {
+					s.errorf(row, p.col, "%s %q in the area line", kind, "{"+p.text+"}")
+				}
 			}
 		}
 		flush()
+		if len(open) > 0 {
+			s.errorf(row, open[0].pos.Col, "{#if} has no {/if} in its part")
+		}
 	}
 	s.token = ""
 	var n node
@@ -333,8 +352,58 @@ func (s *scanner) areaLine(row int, ps []piece, i int) {
 	}
 }
 
+// partBlock handles the block token c at pos in a part of an area line with the open blocks
+// of the part, and gives the open blocks after it (section 6.7). add adds a node to the part.
+// The condition of a block uses only term.cols.
+func (s *scanner) partBlock(pos screen.Pos, c string, open []*ifNode, add func(node)) []*ifNode {
+	top := len(open) - 1
+	switch {
+	case c == "#if" || strings.HasPrefix(c, "#if "):
+		cond, err := screen.ParseCond(c[len("#if"):], s.fields, true)
+		if err != nil {
+			s.errorf(pos.Line, pos.Col, "%q: %v", "{"+c+"}", err)
+		} else {
+			for _, r := range cond.Refs() {
+				if r.String() != "term.cols" {
+					s.errorf(pos.Line, pos.Col, "%q: field %q in the area line, a condition there takes only term.cols",
+						"{"+c+"}", r.String())
+					cond = nil
+					break
+				}
+			}
+		}
+		n := &ifNode{pos: pos, cond: cond}
+		add(n)
+		return append(open, n)
+	case c == "#else":
+		switch {
+		case top < 0:
+			s.errorf(pos.Line, pos.Col, "{#else} without {#if}")
+		case open[top].inElse:
+			s.errorf(pos.Line, pos.Col, "second {#else} in one {#if}")
+		default:
+			open[top].inElse = true
+		}
+	case c == "/if":
+		if top < 0 {
+			s.errorf(pos.Line, pos.Col, "{/if} without {#if}")
+			return open
+		}
+		return open[:top]
+	case c == "/@":
+		s.errorf(pos.Line, pos.Col, "marks are not supported")
+	case c == "#each":
+		s.errorf(pos.Line, pos.Col, "{#each} is valid only at the start of a list line")
+	case c == "/each":
+		s.errorf(pos.Line, pos.Col, "{/each} is valid only at the end of a list line")
+	default:
+		s.errorf(pos.Line, pos.Col, "unknown token %q", "{"+c+"}")
+	}
+	return open
+}
+
 // partToken gives the kind of the token p in a part of an area line for its error:
-// each token other than a style token is an error (section 6.7).
+// each token other than a style token and a block token is an error (section 6.7).
 // It gives "" when p has an error of its own: the scanner reported it.
 func (s *scanner) partToken(row int, p piece) string {
 	switch c := p.text; {
@@ -349,8 +418,6 @@ func (s *scanner) partToken(row int, p piece) string {
 			return "an include"
 		}
 		s.errorf(row, p.col, "invalid include %q", "{"+c+"}")
-	case c[0] == '#' || c[0] == '/':
-		return "a block token"
 	case c[0] == '~':
 		return "a stretch token"
 	case c[0] == '@':

@@ -135,7 +135,7 @@ func (l *loader) screen(u *unit) {
 			l.errorf(u, u.keyPos("pick"), false, "pick: the body has no {>pick}")
 		}
 		if p.Dir != "" {
-			l.pickTexts(u, p, u.s.Width.Min-p.Parts >= 1)
+			l.pickTexts(u, p)
 		}
 	}
 	l.checkEffects(u)
@@ -160,19 +160,20 @@ func (l *loader) screen(u *unit) {
 }
 
 // areaLine gives the parts of the area line of the area token at pos and checks
-// the area width at the min width (bbt-format, section 6.7).
+// the narrowest area width (bbt-format, section 6.7).
 func (l *loader) areaLine(u *unit, pos screen.Pos, token string, a areaLine) screen.AreaLine {
 	line := screen.AreaLine{Left: l.resolve(u, a.left, false), Right: l.resolve(u, a.right, false)}
-	if w := u.s.Width.Min; w-line.PartsWidth() < 1 {
-		l.errorf(u, pos, false, "%s: the area width is %d at the min width %d", token, w-line.PartsWidth(), w)
+	if aw, w := u.s.NarrowestArea(line); aw < 1 {
+		l.errorf(u, pos, false, "%s: the area width is %d at the width %d", token, aw, w)
 	}
 	return line
 }
 
 // pickTexts reads the texts of the pick p of the screen u, the content file of each link,
-// and checks the rows of each text at the area width of the min width when fit is true:
-// the area width is at least 1 (text-pick, sections 4 and 5). An error has the position of the key pick.
-func (l *loader) pickTexts(u *unit, p *screen.PickSpec, fit bool) {
+// and checks the rows of each text at the narrowest area width when it is at least 1
+// (text-pick, sections 4 and 5). An error has the position of the key pick.
+func (l *loader) pickTexts(u *unit, p *screen.PickSpec) {
+	a, _ := u.s.NarrowestArea(p.Parts)
 	at := u.keyPos("pick")
 	files, _ := provider.Lookup("files")
 	rows, errs := files.Rows(l.fsys, l.lang, map[string]string{"dir": p.Dir}, l.content)
@@ -189,7 +190,7 @@ func (l *loader) pickTexts(u *unit, p *screen.PickSpec, fit bool) {
 	for _, row := range rows {
 		path := row["path"].(string)
 		c, _ := l.content(path) // files.Rows loaded it without an error
-		if a := u.s.Width.Min - p.Parts; fit && pickRows(c, p, a) > p.Rows {
+		if a >= 1 && pickRows(c, p, a) > p.Rows {
 			l.errorf(u, at, false, "pick: text %q gives more than %d rows at the area width %d", path, p.Rows, a)
 		}
 		if link, ok := c.Meta["link"]; ok {
@@ -349,7 +350,7 @@ func (l *loader) resolve(u *unit, nodes []node, top bool) []screen.Seg {
 			}
 			u.area = true
 			line := l.areaLine(u, n.pos, "{>file}", n.areaLine)
-			u.s.FileScreen.Parts = line.PartsWidth()
+			u.s.FileScreen.Parts = line
 			segs = append(segs, screen.FileArea{Pos: n.pos, AreaLine: line})
 		case pickArea:
 			u.at = n.pos
@@ -360,7 +361,7 @@ func (l *loader) resolve(u *unit, nodes []node, top bool) []screen.Seg {
 			}
 			u.pick = true
 			line := l.areaLine(u, n.pos, "{>pick}", n.areaLine)
-			u.s.Pick.Parts = line.PartsWidth()
+			u.s.Pick.Parts = line
 			segs = append(segs, screen.PickArea{Pick: u.s.Pick, Pos: n.pos, AreaLine: line})
 		case lineEnd:
 			if top {

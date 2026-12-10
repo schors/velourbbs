@@ -65,7 +65,7 @@ func RenderFile(s *Screen, env *Env, theme map[string]Style, file []Row, n int) 
 	rows = append(rows, r.rows[:split]...)
 	widest := 0
 	for _, cells := range file {
-		cells = r.areaRow(cells, r.w-s.FileScreen.Parts)
+		cells = r.areaRow(cells, r.areaWidth())
 		widest = max(widest, ink(cells))
 		rows = append(rows, r.row(cells))
 	}
@@ -689,7 +689,7 @@ func (r *renderer) pick(a PickArea, cur Style) Style {
 		r.countRows(p.Rows)
 		return cur
 	}
-	aw := r.w - p.Parts
+	aw := r.areaWidth()
 	n := 0
 	add := func(area []Cell) {
 		cells := r.areaRow(area, aw)
@@ -715,10 +715,11 @@ func (r *renderer) pick(a PickArea, cur Style) Style {
 
 // areaParts keeps the cells of the left and the right part of the area line a in r.left and r.right.
 // The left part starts in the style cur, the right part in the style after the left part.
+// It evaluates the blocks of the parts once for the line.
 // It gives the style after the right part (bbt-format, section 6.7).
 func (r *renderer) areaParts(a AreaLine, cur Style) Style {
-	part := func(segs []Seg) []Cell {
-		var cells []Cell
+	var part func(segs []Seg, cells []Cell) []Cell
+	part = func(segs []Seg, cells []Cell) []Cell {
 		for _, seg := range segs {
 			switch seg := seg.(type) {
 			case Text:
@@ -727,14 +728,24 @@ func (r *renderer) areaParts(a AreaLine, cur Style) Style {
 				}
 			case SetStyle:
 				cur = seg.Apply(cur, r.theme)
+			case If:
+				if seg.Cond.Eval(r.env) {
+					cells = part(seg.Then, cells)
+				} else {
+					cells = part(seg.Else, cells)
+				}
 			}
 		}
 		return cells
 	}
-	r.left = part(a.Left)
-	r.right = part(a.Right)
+	r.left = part(a.Left, nil)
+	r.right = part(a.Right, nil)
 	return cur
 }
+
+// areaWidth gives the area width A of the area line in progress: W minus the cells of its parts
+// (bbt-format, section 6.7).
+func (r *renderer) areaWidth() int { return r.w - len(r.left) - len(r.right) }
 
 // areaRow gives a row of the area line: the left part, the cells of the area row
 // and spaces in normal up to the area width aw, and the right part (bbt-format, section 6.7).

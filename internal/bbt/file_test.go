@@ -191,20 +191,37 @@ func TestFileErrors(t *testing.T) {
 			"screens/i.bbt": reader(`file = "a.txt"`, "{!missing}{%x} {>file}\n"),
 			// The key margin is removed.
 			"screens/h.bbt": reader("file = \"a.txt\"\nmargin = [2, 2]", "{>file}\n"),
+			// A block of a part has only text and style tokens, and its condition only term.cols.
+			"screens/j.bbt": reader(`file = "a.txt"`, "{#if term.cols > 40}{term.cols}{~─}{/if} {>file}\n"),
+			"screens/k.bbt": reader(`file = "a.txt"`, "{#if term.rows > 20}x{/if}{>file}{#if}{#else}{#else}{/if}{#each}\n"),
+			// The parts have 60 cells from 60 columns: the area width is 0 at the width 60.
+			// w is an alias of term.cols.
+			"screens/l.bbt": reader(`file = "a.txt"`, "{#if term.cols >= 60}"+strings.Repeat("x", 30)+"{/if}{>file}{#if w >= 60}"+
+				strings.Repeat("x", 30)+"{/if}\n"),
+			"screens/m.bbt": reader(`file = "a.txt"`, "{/if}{>file}{#else}\n"),
 			"content/a.txt": "a\n",
 		},
 		want: []string{
 			`screens/a.bbt:7:13: {>file}: a field "{term.cols}" in the area line`,
-			`screens/b.bbt:7:21: {>file}: a block token "{#if term.cols > 40}" in the area line`,
-			`screens/b.bbt:7:21: {>file}: a block token "{/if}" in the area line`,
+			`screens/b.bbt:7:21: {>file}: {#if} has no {/if} in its part`,
+			`screens/b.bbt:7:21: {>file}: {/if} without {#if}`,
 			`screens/c.bbt:7:5: {>file}: a stretch token "{~─}" in the area line`,
 			`screens/d.bbt:7:10: {>file}: an include "{>_frag}" in the area line`,
 			`screens/e.bbt:7:1: {>file}: an art insert "{>logo.ans}" in the area line`,
 			`screens/f.bbt:7:1: {>file}: a second area token "{>file}" in the area line`,
-			`screens/g.bbt:8:21: {>file}: the area width is 0 at the min width 20`,
+			`screens/g.bbt:8:21: {>file}: the area width is 0 at the width 20`,
 			`screens/h.bbt:3:1: unknown key "margin"`,
 			`screens/i.bbt:7:16: {>file}: unknown style "missing"`,
 			`screens/i.bbt:7:16: {>file}: unknown token "{%x}"`,
+			`screens/j.bbt:7:42: {>file}: a field "{term.cols}" in the area line`,
+			`screens/j.bbt:7:42: {>file}: a stretch token "{~─}" in the area line`,
+			`screens/k.bbt:7:27: {>file}: "{#if term.rows > 20}": field "term.rows" in the area line, a condition there takes only term.cols`,
+			`screens/k.bbt:7:27: {>file}: "{#if}": expected a field, found end of condition`,
+			`screens/k.bbt:7:27: {>file}: second {#else} in one {#if}`,
+			`screens/k.bbt:7:27: {>file}: {#each} is valid only at the start of a list line`,
+			`screens/l.bbt:7:57: {>file}: the area width is 0 at the width 60`,
+			`screens/m.bbt:7:6: {>file}: {/if} without {#if}`,
+			`screens/m.bbt:7:6: {>file}: {#else} without {#if}`,
 		},
 	}, {
 		name: "file area",
@@ -293,13 +310,13 @@ func TestFileContents(t *testing.T) {
 	if got := show(screens["code"].Body); got != `"Top" / {>file} "Bottom" /` {
 		t.Errorf("code body %q", got)
 	}
-	if c.Parts != 0 {
-		t.Errorf("code parts %d, want 0", c.Parts)
+	if n := c.Parts.Width(80); n != 0 {
+		t.Errorf("code parts %d, want 0", n)
 	}
 	if got := show(screens["window"].Body); got != `[!title "║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║║"]{>file}["║" !normal " ║"]` {
 		t.Errorf("window body %q", got)
 	}
-	if m := screens["window"].FileScreen; m == nil || m.Parts != 39 {
+	if m := screens["window"].FileScreen; m == nil || m.Parts.Width(80) != 39 {
 		t.Errorf("window: %+v", m)
 	}
 	if screens["texts"].FileScreen != nil {
