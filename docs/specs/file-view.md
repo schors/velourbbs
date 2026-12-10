@@ -52,13 +52,10 @@ A "file screen" is a screen with the key `file` in its front matter.
 | `file` | string | The content file: a `<path>` of section 2, or exactly one token `{arg.<name>}`. |
 | `lines` | array of 2 integers | Optional. `[first, last]`: the part of the file, with 1 <= `first` <= `last`. |
 | `numbers` | boolean | Optional. True shows line numbers. The default is false. |
-| `margin` | array of 2 integers | Optional. `[left, right]`: the empty cells left and right of the file area (section 3.1). The default is `[0, 0]`. |
 
-- `lines`, `numbers` and `margin` are valid only in a file screen.
+- `lines` and `numbers` are valid only in a file screen.
 - `lines` and `numbers` are valid only for a plain text or source file.
 - `last` must be at most the line count of the file.
-- `left` and `right` are at least 0. `left + right` must be less than `min` of the width limits
-  ([bbt-format](bbt-format.md), section 6.1).
 
 Example `screens/reader.bbt`:
 
@@ -96,26 +93,24 @@ args = { file = "gold.md" }
 
 ### 3.1. File area
 
-- `{>file}` is the "file area". It must be the only content of its source line.
+- `{>file}` is the "file area". Its source line is an area line ([bbt-format](bbt-format.md), section 6.7).
 - A file screen has exactly one `{>file}`, in its own body. A `{>file}` in a block,
   in a fragment or in a screen without `file` is an error.
-- The file area starts `left` cells after the left edge of the screen area.
-  The "area width" A is W − `left` − `right`. Sections 5 and 6 lay out the file at A:
+- Sections 5 and 6 lay out the file at the area width A ([bbt-format](bbt-format.md), section 6.7):
   in them, W is A.
-- The margin cells of a file row are spaces in `normal`.
 - The host can show each file that `file` names: the path of `file`, or each value
   of the argument `<name>` ([bbt-format](bbt-format.md), section 8.5).
 
 ### 3.2. Pages
 
-- The rows of the body before `{>file}` are the "rows above". The rows after it are the "rows below".
+- The rows of the body before the area line of `{>file}` are the "rows above". The rows after it are the "rows below".
 - The host renders the rows above and below with the fields of page 1, with `file.pages` equal to 1.
   The "area height" H is `term.rows` minus their rows, and at least 1.
 - The host lays out the file into rows of the area width A (sections 5 and 6).
   It splits the rows into "file pages" of at most H rows (section 5.6).
   A file page with fewer than H rows has empty rows after its rows, up to H.
-- Each file page gives one page of the screen: the rows above, the H rows of the file page
-  and the rows below.
+- Each file page gives one page of the screen: the rows above, the H rows of the area line
+  with the rows of the file page, and the rows below.
 - The host renders the rows above and below again for each page, with the fields of that page.
 - A page of the screen with more than `term.rows` rows is cut at `term.rows`.
   A page with fewer rows starts at the terminal row 1 and has fill rows below it
@@ -304,7 +299,7 @@ Each of these is an error of `velourbbs check` ([screen-render](screen-render.md
 - a content file that does not exist, that a rule of section 2 forbids, or that is over its limit (section 8);
 - an error of the content (section 2.1) or of the front matter (section 5.1),
   at its position in the content file;
-- an error of the file screen keys and of `{>file}` (sections 3 and 3.1);
+- an error of the file screen keys, of `{>file}` and of its area line (sections 3 and 3.1);
 - a `page` action outside a file screen and a list screen, a field of section 3.4 outside a file screen.
 
 Positions:
@@ -362,7 +357,7 @@ content/gold.md:1:1: front matter: no end line "+++"
   a Markdown file with each element of section 5 and a TOML front matter,
   a plain text file and a source file.
 - Golden cell dumps of `velourbbs preview` cover each kind at 80x24 and at 40x10,
-  `lines`, `numbers` and `margin`, and `--keys` with each `page` action.
+  `lines`, `numbers`, an area line with side borders, and `--keys` with each `page` action.
 - A test covers each error of section 7.
 - A test shows a content file through a symlink to a directory outside the BBS directory.
 - The BBT guide in each language does not name `args` and `{arg.*}` as not in the MVP

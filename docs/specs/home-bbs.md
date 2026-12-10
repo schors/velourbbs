@@ -73,7 +73,8 @@ Lamp stays the example BBS of the guides ([example-style](example-style.md)).
 - Each screen with a header ends its key row with `{clock}` in `dim`, flush with the right edge
   of the column. On a file screen, `Esc` stays at the right: 4 spaces before the clock.
   `main` has no clock: its key row has no space for it at 80 columns.
-- A file screen has `margin = [2, 2]`. So its text column is 8 to 71 at 80 columns
+- The area line of a file screen is `  {>file}  `: 2 spaces before and after the token.
+  So its text column is 8 to 71 at 80 columns
   and 14 to 117 at 132.
 - With `term.ambiguous` 2, `main` shows a hint in each language in place of the greeting:
   the screens break, and the setting for one cell in the common terminals.
@@ -87,7 +88,8 @@ Lamp stays the example BBS of the guides ([example-style](example-style.md)).
   the argument `title` in their kicker: the name of the guide, `Velour` for the features text,
   or the name of the text of Development.
 - The menu shows a note of the day below the sections ([text-pick](text-pick.md)): `pick` with
-  `dir = "daily"`, `every = "day"`, `rows = 3` and `margin = [5, 2]`, after one empty row.
+  `dir = "daily"`, `every = "day"` and `rows = 3`, and the area line `     {>pick}  `
+  (5 spaces before the token, 2 after), after one empty row.
   The row above the note has the kicker "Заметка дня" / "Note of the day" / "Dienos pastaba" in `gold`,
   the title of the note in `ctl` and, at the right edge, `Enter` "Читать" / "Read" / "Skaityti".
   So the note follows "Comment and the next entry" of the brandbook, section 6: the text is indented 3.

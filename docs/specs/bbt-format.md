@@ -67,7 +67,7 @@ The front matter is TOML 1.1. An unknown key is an error.
 | `valign` | string | The vertical position: `"top"`, `"middle"` or `"bottom"`. Section 6.5. |
 | `fill` | string | The fill rows: `"none"`, `"spaces"` or `"erase"`. Section 6.5. |
 | `gutter` | integer | The cells that the render width leaves on each side of the screen area, from 0 to 100. Section 6.1. |
-| `file`, `lines`, `numbers`, `margin` | — | The file of a file screen: [file-view](file-view.md), section 3. |
+| `file`, `lines`, `numbers` | — | The file of a file screen: [file-view](file-view.md), section 3. |
 | `data`, `rows`, `select` | — | The list of a list screen: [list-view](list-view.md), section 3. |
 | `pick` | table | The text pick of the screen: [text-pick](text-pick.md), section 3. |
 | `[fields]` | table | The aliases of the screen, its fragments and its art. They have the rules of [screens-toml](screens-toml.md), section 3.3. Section 4.2. |
@@ -113,8 +113,8 @@ In art, only [art-format](art-format.md), sections 4 and 5, defines the tokens.
 | `{>_<name>}` | Include of the fragment `_<name>.bbt`. Section 3.4. |
 | `{~}` `{~<c>}` | Stretch token: free cells of the row. Section 6.6. A source line `{~}` is a spacer line. |
 | `{><name>.ans}` | Art insert of the art `<name>.ans`. Sections 3.4 and 6.2. |
-| `{>file}` | The file area of a file screen: [file-view](file-view.md), section 3.1. |
-| `{>pick}` | The pick area of a screen with `pick`: [text-pick](text-pick.md), section 5. |
+| `{>file}` | The file area of a file screen: [file-view](file-view.md), section 3.1. Section 6.7. |
+| `{>pick}` | The pick area of a screen with `pick`: [text-pick](text-pick.md), section 5. Section 6.7. |
 | `{#each}` `{/each}` | A list line of a list screen: [list-view](list-view.md), section 5. |
 | `{@<id>}` `{/@}` | Reserved for marks. An error in the MVP. |
 | `{<punctuation>...}` | Each other token that starts with ASCII punctuation is reserved for new tokens. An error. |
@@ -127,6 +127,7 @@ In art, only [art-format](art-format.md), sections 4 and 5, defines the tokens.
 ### 3.4. Includes and art inserts
 
 - An include or an art insert must be the only content of its source line.
+  `{>file}` and `{>pick}` have the rules of section 6.7.
 - An include inserts the body lines of the fragment in place of its line.
 - The host finds the file of an include and of an art insert in the session language
   ([session-language](session-language.md), section 4).
@@ -244,7 +245,7 @@ The body gives rows in source order:
 - An art insert gives the rows of the art. Each row starts at the left edge of the screen area.
   The host cuts the art at W. `velourbbs check` warns when the art is wider than `max`.
 - A cut of a row at W or at `term.cols` through a wide grapheme leaves a space in its style.
-- A pick area gives the rows of [text-pick](text-pick.md), section 5.
+- An area line gives the rows of section 6.7.
 - A spacer line gives the rows of section 6.6.
 - A source line with a stretch token that the render reaches gives one row (section 6.6),
   also with a block token.
@@ -334,6 +335,45 @@ Example: the key row stays at the bottom of the terminal at 24 and at 43 rows.
 {~}
 {!hi}Q {!ctl}Quit
 ```
+
+### 6.7. Area lines
+
+An "area token" is `{>file}` ([file-view](file-view.md), section 3.1) or `{>pick}`
+([text-pick](text-pick.md), section 5). The "area" is the rows that the area token gives,
+empty rows included: the H rows of a file page ([file-view](file-view.md), section 3.2)
+or the `rows` rows of a pick area. The source line of an area token is an "area line".
+
+- The text of the area line before the area token is the "left part".
+  The text after it is the "right part". A part can be empty.
+- A part has only text and style tokens. A field, a block token, a stretch token,
+  an include, an art insert and a second area token in an area line are errors.
+- The "area width" A is W minus the cells of the left part and of the right part.
+  The spaces at the start and at the end of the source line count.
+- A must be at least 1 at W = `min` of the width limits (section 6.1). Else it is an error.
+- The area line gives one row for each row of the area: the left part, the A cells
+  of the area row and the right part. The parts do not wrap.
+- The cells of an area row after its text are spaces in `normal`.
+- Each row of the area line starts in the style at the start of the line.
+  So the parts give the same cells on each row.
+- The area rows have the styles of their text ([file-view](file-view.md), sections 5 and 6).
+  The right part starts in the style at the area token.
+  After the area line, the style is the style at the end of the right part.
+- An error of an area line has the position of the area token
+  ([screen-render](screen-render.md), section 3.1). Example:
+  `screens/menu.bbt:47:3: {>pick}: the area width is 0 at the min width 68`.
+
+Example: a window with side borders, on the screen of the example of section 6.1.
+
+```
+  {!frame}╔{~═}╗
+  {!frame}║{!} {>pick} {!frame}║{!}
+  {!frame}╚{~═}╝
+```
+
+- The left part `  ║ ` has 4 cells. The right part ` ║` has 2 cells.
+- At 80 columns, W = 68 and A = 62. The borders are at the columns 9 and 74.
+- At 132 columns, W = 108 and A = 102. The borders are at the columns 15 and 120.
+- Each row of the pick area has both borders, also an empty row.
 
 ## 7. Colours and styles
 
