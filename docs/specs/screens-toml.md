@@ -145,8 +145,8 @@ with 16 colours, and `#004080/7 bold underline` in the light theme with 16 colou
 The front matter of a screen can have `[fields]` with the same rules ([bbt-format](bbt-format.md), section 3.2).
 
 - An alias matches `[a-z][a-z0-9_]*`. Each value is a string. The default `[fields]` is empty.
-- An alias cannot be `term`, `item`, `arg`, `file`, `meta`, `row`, `list`, `session`, `bbs`, `pick`, `in`, `and`, `or` or `not`.
-  `in` is the value token of [bbt-format](bbt-format.md), section 8.5.
+- The "reserved names" are `term`, `item`, `arg`, `file`, `meta`, `row`, `list`, `session`, `bbs`, `pick`, `in`, `and`, `or` and `not`.
+  `in` is the value token of [bbt-format](bbt-format.md), section 8.5. An alias cannot be a reserved name.
 - A field token with an alias is a field token with its path. So an alias to `arg.<name>`
   gives an argument of the screen ([bbt-format](bbt-format.md), section 8.5), an alias to a field
   of a file screen is valid only in a file screen ([file-view](file-view.md), section 3.4),
@@ -187,8 +187,7 @@ Each table `[calendar.<name>]` adds the calendar `<name>`: [calendar](calendar.m
 | `place` | array of 2 floats | the place of the files | `[latitude, longitude]` in degrees. North and east are positive. |
 | `zone` | string | the zone of the files | The time zone of the calendar. |
 
-- `<name>` matches `[a-z][a-z0-9_]*`. It cannot be `term`, `item`, `arg`, `file`, `meta`, `row`, `list`,
-  `session`, `bbs`, `pick`, `in`, `and`, `or` or `not`.
+- `<name>` matches `[a-z][a-z0-9_]*`. It cannot be a reserved name (section 3.3).
 - A path of `files` has the rules of a `<path>` of [file-view](file-view.md), section 2, under `screens/`.
   Example: `"ladoga.json"` is `screens/ladoga.json`.
 - `lang` is a language code ([session-language](session-language.md), section 2) of a file of `files`.

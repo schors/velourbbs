@@ -21,7 +21,7 @@ and go, flickering candles, glints, a sweep along a row, lightning and stars tha
 - A "live field" is a field token with the live mark (section 3).
 - A "slot" is the run of cells that the render gives a live field on the shown page.
 - A "live page" is a shown page with a slot, with an effect or with a strip area ([calendar](calendar.md), section 10).
-- A "tick" writes the new values into the slots of a live page at a whole second (section 4).
+- A "tick" writes the new values into the slots and the strip areas of a live page at a whole second (section 4).
 - The "base" is the render of the show or of the last cursor move in a list screen
   ([menu-nav](menu-nav.md), section 5.3), with the slot values of the last tick.
 - An "effect" is one `[[effect]]` table of the front matter (section 6).
@@ -99,10 +99,10 @@ layout = '"' { any character except '"' and '}' } '"'
 - A tick takes the values of the session fields ([session-fields](session-fields.md), section 2)
   and of the calendars ([calendar](calendar.md), section 9) again.
   It fits the value of each slot to the slot and writes its graphemes into the base.
-  It does not evaluate `{#if}` or `when` and does not render the page. The cells outside the slots,
-  the rows and the enabled items stay.
+  It does not evaluate `{#if}` or `when` and does not render the page. The cells outside the slots
+  and the strip areas, the rows and the enabled items stay.
 - A cursor move in a list screen renders with the values of the show. Its render with the slot values
-  of the last tick is the new base. The update sends it with the layer.
+  and the strip areas of the last tick is the new base. The update sends it with the layer.
 - A tick is output, not a key. It does not reset the idle timeout ([telnet-term](telnet-term.md), section 8.3).
 - A More row waits for a key with no ticks and no effects.
 - The line input of `ask` ([menu-nav](menu-nav.md), section 5.4) has no ticks and no frames.

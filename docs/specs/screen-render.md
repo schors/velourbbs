@@ -39,7 +39,8 @@ The host renders a screen page by page. A session holds one page in memory.
 
 ### 3.1. `velourbbs check`
 
-- `velourbbs check` reads `bbs.toml`, `screens/screens.toml` and each screen file in `screens/`
+- `velourbbs check` reads `bbs.toml`, `screens/screens.toml`, the definitions files of the calendars
+  ([calendar](calendar.md), sections 4 and 12) and each screen file in `screens/`
   and in the directory of each language ([session-language](session-language.md), section 3).
   It checks each screen with the fragments, the art and the content files that the screen uses
   ([file-view](file-view.md), section 7), in each screen set ([session-language](session-language.md), section 6).
@@ -48,7 +49,7 @@ The host renders a screen page by page. A session holds one page in memory.
   the warning can be false: the load does not read the rest of the screen.
 - It reports all errors and warnings, not only the first. A TOML document is an exception (below).
   It writes them to the standard error. It exits with status 1 after an error.
-- An error of the load of `bbs.toml` or `screens/screens.toml` stops the check before the screens.
+- An error of the load of `bbs.toml`, `screens/screens.toml` or a definitions file stops the check before the screens.
   The screens depend on these settings, so their errors can be false.
   The checks between files, for example of the start screen, run after the screens.
 - One file gives at most 100 errors and warnings. Then it gives one error `too many diagnostics`.
@@ -205,6 +206,7 @@ styles
     Example: `term.cols` has 3, `term.colors` has 8;
   - a string with a fixed set of values: the widest value. Example: `term.background` has 5.
     The set of `session.lang` is the languages of the BBS;
+  - a field of a calendar: its largest width ([calendar](calendar.md), section 9);
   - a `row.*` field: the widest value of the rows of the BBS. `row.num`, `list.page`
     and `list.pages`: the digits of the largest row count;
   - else `-`.
