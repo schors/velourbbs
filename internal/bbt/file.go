@@ -20,7 +20,7 @@ type file struct {
 }
 
 // node is a body part after the file pass: screen.Text, screen.SetStyle, screen.Stretch, field,
-// lineEnd, spacerLine, *ifNode, include, artInsert, fileArea, pickArea or *eachNode. The file pass resolves the fields and
+// lineEnd, spacerLine, *ifNode, include, artInsert, fileArea, pickArea, stripArea or *eachNode. The file pass resolves the fields and
 // the conditions with the aliases of the screen (section 4.2). The screen pass gives screen.Seg.
 type node any
 
@@ -39,6 +39,14 @@ type fileArea struct {
 // pickArea is the pick area {>pick} of a screen with pick (text-pick, section 5) and its area line.
 type pickArea struct {
 	pos screen.Pos
+	areaLine
+}
+
+// stripArea is the strip area {><calendar>.strip} of the calendar cal (calendar, section 10.1)
+// and its area line.
+type stripArea struct {
+	pos screen.Pos
+	cal string
 	areaLine
 }
 
@@ -276,9 +284,19 @@ func (s *scanner) listLine(row int, ps []piece) {
 	s.add(n)
 }
 
-// isAreaToken reports whether p is an area token {>file} or {>pick} (section 6.7).
+// isAreaToken reports whether p is an area token {>file}, {>pick} or {><calendar>.strip} (section 6.7).
 func isAreaToken(p piece) bool {
-	return p.token && (p.text == ">file" || p.text == ">pick")
+	return p.token && (p.text == ">file" || p.text == ">pick" || stripCalendar(p.text) != "")
+}
+
+// stripCalendar gives the calendar of the token content c of a strip area {><calendar>.strip},
+// else "" (calendar, section 10.1).
+func stripCalendar(c string) string {
+	name, ok := strings.CutSuffix(strings.TrimPrefix(c, ">"), ".strip")
+	if !ok || !strings.HasPrefix(c, ">") || !screen.IsIdent(name) {
+		return ""
+	}
+	return name
 }
 
 // areaLine reads an area line: ps[i] is its first area token (section 6.7).
@@ -337,16 +355,22 @@ func (s *scanner) areaLine(row int, ps []piece, i int) {
 	}
 	s.token = ""
 	var n node
-	if ps[i].text == ">file" {
+	switch ps[i].text {
+	case ">file":
 		n = s.fileArea(pos)
-	} else {
+	case ">pick":
 		n = s.pickArea(pos)
+	default: // a strip area can be in a fragment and in a block, more than once (calendar, section 10.1)
+		n = stripArea{pos: pos, cal: stripCalendar(ps[i].text)}
 	}
 	switch n := n.(type) {
 	case fileArea:
 		n.areaLine = areaLine{parts[0], parts[1]}
 		s.add(n)
 	case pickArea:
+		n.areaLine = areaLine{parts[0], parts[1]}
+		s.add(n)
+	case stripArea:
 		n.areaLine = areaLine{parts[0], parts[1]}
 		s.add(n)
 	}

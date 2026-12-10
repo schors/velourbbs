@@ -81,12 +81,9 @@ func (c *Calendar) Values(at time.Time, lang string) Values {
 	if err != nil { // the load checked each date of the range
 		return v
 	}
-	var suns [3]SunTimes
-	for i := range suns {
-		dd := dateOf(n + i - 1)
-		if suns[i], err = Sun(dd, c.place, c.zone); err != nil { // the load checked the range
-			return Values{}
-		}
+	suns, ok := c.suns(n)
+	if !ok {
+		return Values{}
 	}
 	tod := timeOfDay(at.UnixMilli(), suns)
 	p := d.poras[tod.period][tod.hourIndex/3]

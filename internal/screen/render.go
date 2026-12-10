@@ -80,12 +80,14 @@ func RenderFile(s *Screen, env *Env, theme map[string]Style, file []Row, n int) 
 	}
 	p := r.page(rows[:min(len(rows), r.height)])
 	p.Num = n
-	p.Inserts = r.insertPlaces(func(row int) int { // the file rows come before the rows after the file area
+	rowOf := func(row int) int { // the file rows come before the rows after the file area
 		if row >= split {
 			return row + len(file)
 		}
 		return row
-	}, len(p.Rows))
+	}
+	p.Inserts = r.insertPlaces(rowOf, len(p.Rows))
+	p.Strips = r.stripPlaces(rowOf, len(p.Rows))
 	return p
 }
 
@@ -251,6 +253,7 @@ type renderer struct {
 	seen    map[int32]int
 	skips   []int
 	inserts []insertStart // the art inserts and the fragment includes so far (live-screen, section 6.2)
+	strips  []stripStart  // the strip areas so far (calendar, section 10.4)
 
 	// The pages (section 6.4).
 	height  int // term.rows
@@ -343,6 +346,8 @@ func (r *renderer) walk(segs []Seg, cur Style) Style {
 			cur = r.areaParts(seg.AreaLine, cur)
 		case PickArea:
 			cur = r.pick(seg, cur)
+		case StripArea:
+			cur = r.strip(seg, cur)
 		case ListLine:
 			r.listLine(seg, cur)
 		case LineEnd:
@@ -713,6 +718,29 @@ func (r *renderer) pick(a PickArea, cur Style) Style {
 	return cur
 }
 
+// StripRows is the rows of a strip area (calendar, section 10.1).
+const StripRows = 3
+
+// strip adds the rows of the area line of the strip area a with the style cur and gives the style after it:
+// the rows of the strip at the area width from Session.Strip (calendar, section 10).
+func (r *renderer) strip(a StripArea, cur Style) Style {
+	cur = r.areaParts(a.AreaLine, cur)
+	if r.counting != nil {
+		r.countRows(StripRows)
+		return cur
+	}
+	aw := r.areaWidth()
+	styles := StripStyles{r.normal, r.theme["strip_text"], r.theme["strip_day"], r.theme["strip_night"], r.theme["strip_mark"]}
+	r.strips = append(r.strips, stripStart{cal: a.Cal, row: r.count, col: len(r.left), width: aw, styles: styles})
+	for _, cells := range stripCells(r.env.Session.stripOf(a.Cal, aw), aw, styles) {
+		if r.done {
+			break
+		}
+		r.addRow(r.areaRow(cells, aw))
+	}
+	return cur
+}
+
 // areaParts keeps the cells of the left and the right part of the area line a in r.left and r.right.
 // The left part starts in the style cur, the right part in the style after the left part.
 // It evaluates the blocks of the parts once for the line.
@@ -938,7 +966,29 @@ func (r *renderer) page(rows []Row) Page {
 	return Page{
 		Num: r.pages, Rows: rows, Cols: r.cols, Height: r.height, Margin: r.margin, Normal: r.normal, Fill: r.fill,
 		Slots: r.pageSlots(rows), Area: r.area, Inserts: r.insertPlaces(func(n int) int { return n - start }, len(rows)),
+		Strips: r.stripPlaces(func(n int) int { return n - start }, len(rows)),
 	}
+}
+
+// stripStart is a strip area of the render: row is the rendered row of its first row, from 0.
+type stripStart struct {
+	cal             string
+	row, col, width int
+	styles          StripStyles
+}
+
+// stripPlaces gives the strip areas with a row on a page of n rows (Page.Strips).
+// rowOf gives the row of the page of a rendered row.
+func (r *renderer) stripPlaces(rowOf func(int) int, n int) []StripPlace {
+	var out []StripPlace
+	for _, s := range r.strips {
+		row := rowOf(s.row)
+		if row >= n || row+StripRows <= 0 {
+			continue
+		}
+		out = append(out, StripPlace{Cal: s.cal, Row: row, Col: s.col, Width: s.width, Styles: s.styles})
+	}
+	return out
 }
 
 // insertStart is an art insert or a fragment include of the render: row is the rendered row of its first row,

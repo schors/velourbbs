@@ -1030,7 +1030,6 @@ The engine cannot show each element of this book yet. A screen of the home stati
 | The title with its rule above the meta | none yet |
 | The first letter in `hi` | none yet |
 | The plural forms of the numbers | none yet |
-| The day strip | [calendar](../specs/calendar.md), section 10 |
 
 ## Examples
 

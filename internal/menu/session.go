@@ -651,7 +651,7 @@ func (sh *shownPage) move(p screen.Page) {
 // but at least frameGap after the last frame. A page without a tick and a change has no frame: the zero time.
 func (sh *shownPage) deadline() time.Time {
 	var next time.Time
-	if len(sh.base.Slots) > 0 {
+	if sh.base.Live() {
 		next = sh.tick
 	}
 	if sh.fx != nil {
@@ -684,7 +684,7 @@ func (ss *Session) key(ctx context.Context, sh *shownPage) (string, error) {
 			return k, err
 		}
 		now := ss.t.Now()
-		if len(sh.base.Slots) > 0 && !now.Before(sh.tick) {
+		if sh.base.Live() && !now.Before(sh.tick) {
 			sv := ss.sessionValues()
 			sh.sv = &sv
 			sh.base = sh.base.Tick(sv)

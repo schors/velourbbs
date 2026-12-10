@@ -138,6 +138,8 @@ func show(segs []screen.Seg) string {
 			out = append(out, area("{>file}", s.AreaLine))
 		case screen.PickArea:
 			out = append(out, area("{>pick}", s.AreaLine))
+		case screen.StripArea:
+			out = append(out, area("{>"+s.Cal+".strip}", s.AreaLine))
 		case screen.LineEnd:
 			if s.Block {
 				out = append(out, "/b")

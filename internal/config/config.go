@@ -110,6 +110,20 @@ func (c Config) CalendarValues(at time.Time, lang string) map[string]calendar.Va
 	return vs
 }
 
+// CalendarStrip gives the function of screen.SessionValues.Strip: the rows of the strip area
+// of a calendar at the instant at in the language lang (calendar, section 10). It is nil without calendars.
+func (c Config) CalendarStrip(at time.Time, lang string) func(cal string, a int) calendar.Strip {
+	if len(c.Calendars) == 0 {
+		return nil
+	}
+	return func(cal string, a int) calendar.Strip {
+		if k := c.Calendars[cal]; k != nil {
+			return k.Strip(at, lang, a, valueWidth)
+		}
+		return calendar.Strip{}
+	}
+}
+
 // The names of the settings files in the BBS directory and in the diagnostics.
 const (
 	File        = "bbs.toml"

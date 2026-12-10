@@ -684,6 +684,9 @@ type SessionValues struct {
 	// Calendars maps the name of each calendar to the values of its fields (calendar, section 9).
 	// A calendar without values shows empty fields.
 	Calendars map[string]calendar.Values
+	// Strip gives the rows of the strip area of the calendar cal with the area width a
+	// at the instant of the values (calendar, section 10). Nil gives empty rows.
+	Strip func(cal string, a int) calendar.Strip
 }
 
 // FormatDuration gives d in the duration form of session-fields, section 3.3:

@@ -1,0 +1,12 @@
++++
+[[item]]
+key = "G"
+do = "logoff"
++++
+ladoga: A = 72 at 80 columns, 120 at 132
+{#if term.cols >= 132}  {/if}    {>ladoga.strip}    {#if term.cols >= 132}  {/if}
+south: A = 72 at 80 columns, 120 at 132
+{#if term.cols >= 132}  {/if}  {!}  {>south.strip}    {#if term.cols >= 132}  {/if}
+ladoga and south: A = 24 at 80 columns
+{#if term.cols >= 132}                                                    {/if}                            {>ladoga.strip}                            
+{#if term.cols >= 132}                                                    {/if}                            {>south.strip}                            

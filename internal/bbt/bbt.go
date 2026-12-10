@@ -33,6 +33,8 @@ type Settings struct {
 	Langs []string
 	// LangTables is true when screens/screens.toml has [lang] tables (session-language, section 3).
 	LangTables bool
+	// Calendars holds the names of the calendars (calendar, section 3).
+	Calendars []string
 }
 
 // Sets maps the code of each language of the BBS to its screen set: the screens by name
