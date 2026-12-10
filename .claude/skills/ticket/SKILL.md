@@ -31,14 +31,14 @@ create an issue. If not, ask the operator.
    `git worktree add --no-track .ai/worktrees/GH-<n>-<slug> -b GH-<n>-<slug> origin/main`.
    Create `.ai/issues/GH-<n>-<slug>/`.
 7. Go to the worktree. Tell the operator the issue link and the worktree path.
-8. Read the file of the type. Do the PR cycle (`flow.md`, section 5).
+8. Read the file of the type (a `one-shot` has none). Do the PR cycle (`flow.md`, section 5).
 
 ## Open
 
 1. Run `ghflow show <n>`. Stop and tell the operator if the issue
    has no work label or has a PR from a fork. If the issue is closed,
    run `/ticket-cleanup <n>`. Stop.
-2. Read the file of the type.
+2. Read the file of the type (a `one-shot` has none).
 3. For a `dev` issue, do the parent steps of `type-dev.md`. Stop.
    For an `idea`, do the steps of `type-idea.md`. Stop.
 4. Go to `.ai/worktrees/GH-<n>-<slug>/`. If it does not exist, run `git fetch origin`. Then:

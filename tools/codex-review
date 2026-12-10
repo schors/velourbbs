@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# codex-review: run a Codex review (docs/dev-flow/flow.md, section 6).
+# Usage: tools/codex-review <brief> <report>
+# Run it in the worktree as one background command. Its exit ends the wait.
+# Codex gets a closed stdin (it waits on an open one) and 30 minutes.
+# The report is the JSON that `ghflow review` posts; the log is <report>.log.
+set -euo pipefail
+
+die() {
+  printf 'codex-review: %s\n' "$*" >&2
+  exit 1
+}
+
+(($# == 2)) || die "usage: codex-review <brief> <report>"
+brief=$1 report=$2
+[[ -r $brief ]] || die "cannot read the brief: $brief"
+rm -f -- "$report"
+status=0
+timeout 30m codex exec -s read-only -o "$report" "$(cat -- "$brief")" \
+  </dev/null >"$report.log" 2>&1 || status=$?
+((status != 124)) || die "Codex did not end in 30 minutes; see $report.log"
+((status == 0)) || die "Codex failed with exit $status; see $report.log"
+"$(dirname "$0")/ghflow" review --check <"$report" 2>/dev/null ||
+  die "the report is not review JSON: $report"
+printf 'codex-review: %s findings in %s\n' "$(jq '.findings | length' "$report")" "$report"
