@@ -121,7 +121,7 @@ func ListKey(values map[string]string) string {
 	return b.String()
 }
 
-// FileSpec is the file of a file screen: the keys file, lines, numbers and margin (file-view, section 3).
+// FileSpec is the file of a file screen: the keys file, lines and numbers (file-view, section 3).
 type FileSpec struct {
 	Path string // the content path of file, else ""
 	Arg  string // the <name> of a file "{arg.<name>}", else ""
@@ -129,20 +129,11 @@ type FileSpec struct {
 	First, Last int
 	Numbers     bool
 	NumbersKey  bool // the key numbers is set
-	// Left and Right are the key margin: the empty cells left and right of the file area;
-	// 0 and 0 without margin (file-view, section 3.1).
-	Left, Right int
+	// Parts is the cells of the left and the right part of the area line of {>file}
+	// (bbt-format, section 6.7).
+	Parts int
 	// Contents holds each content file that the screen can show, by its path (file-view, section 3.1).
 	Contents map[string]*Content
-}
-
-// CheckMargin checks margin against the minimum minWidth of the width limits (file-view, section 3).
-func (f *FileSpec) CheckMargin(minWidth int) error {
-	// The compare does not add Left and Right: a large value does not overflow.
-	if f.Left >= minWidth || f.Right >= minWidth-f.Left {
-		return fmt.Errorf("margin: [%d, %d]: left + right is not less than the min width %d", f.Left, f.Right, minWidth)
-	}
-	return nil
 }
 
 // Content gives the content file that the screen shows with the arguments args.
@@ -381,6 +372,26 @@ type ArtInsert struct {
 // It is a segment of the body of the screen file, outside the blocks. Pos is the position of the token.
 type FileArea struct {
 	Pos Pos
+	AreaLine
+}
+
+// AreaLine is the left and the right part of an area line (bbt-format, section 6.7):
+// Text and SetStyle segments.
+type AreaLine struct {
+	Left, Right []Seg
+}
+
+// PartsWidth gives the cells of the left and the right part.
+func (a AreaLine) PartsWidth() int {
+	n := 0
+	for _, seg := range slices.Concat(a.Left, a.Right) {
+		if t, ok := seg.(Text); ok {
+			for _, g := range t.Graphemes {
+				n += g.Width
+			}
+		}
+	}
+	return n
 }
 
 // ListLine is a list line {#each}...{/each} (list-view, section 5). Row is the row text.

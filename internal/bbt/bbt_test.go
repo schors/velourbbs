@@ -77,6 +77,14 @@ func mustLoad(t *testing.T, files map[string]string) map[string]*screen.Screen {
 	return screens
 }
 
+// area writes an area line in a short form: the token, with its parts in brackets.
+func area(token string, a screen.AreaLine) string {
+	if len(a.Left)+len(a.Right) == 0 {
+		return token
+	}
+	return "[" + show(a.Left) + "]" + token + "[" + show(a.Right) + "]"
+}
+
 // show writes segments in a short form for the tests.
 func show(segs []screen.Seg) string {
 	base := style("1/2 underline")
@@ -127,7 +135,9 @@ func show(segs []screen.Seg) string {
 			}
 			out = append(out, fmt.Sprintf("art%d%v", s.Art.Width, refs))
 		case screen.FileArea:
-			out = append(out, "{>file}")
+			out = append(out, area("{>file}", s.AreaLine))
+		case screen.PickArea:
+			out = append(out, area("{>pick}", s.AreaLine))
 		case screen.LineEnd:
 			if s.Block {
 				out = append(out, "/b")

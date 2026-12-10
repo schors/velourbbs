@@ -11,13 +11,17 @@ var pickGoldens = []struct {
 	name string
 	args []string
 }{
-	// The pick area with the margin: a text of exactly 3 rows, a quote with empty rows,
+	// The pick area in an area line with spaces: a text of exactly 3 rows, a quote with empty rows,
 	// a text with a link. "show" does not repeat the last text. The item R is enabled only
 	// on a text with a link: it opens the file of the link with the title of the text.
 	// Back to main is a new show.
 	{"show-40x10.dump", []string{"main", "--size", "40x10", "--keys", "N,N,R,ESC,N,D,ESC"}},
 	// "day" with the fixed clock of the preview.
 	{"day-80x24.dump", []string{"day"}},
+	// An area line with side borders: the borders on each row, also on an empty row,
+	// and the window follows the screen area.
+	{"window-80x24.dump", []string{"window"}},
+	{"window-132x43.dump", []string{"window", "--size", "132x43"}},
 }
 
 func TestPreviewPick(t *testing.T) {

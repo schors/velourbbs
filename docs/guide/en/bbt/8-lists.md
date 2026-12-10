@@ -237,7 +237,7 @@ Remove one empty line above the row of `A`. The spacer line gives one empty row 
 `examples/lamp/en/screens/main.bbt`:
 ```
 +++
-pick = { dir = "daily", every = "day", rows = 1, margin = [7, 2] }
+pick = { dir = "daily", every = "day", rows = 1 }
 [[item]]
 key = "M"
 do = "gosub reader"
@@ -272,7 +272,7 @@ do = "logoff"
 
          {!key}G{!}   Goodbye {!line}{~.}{!} {!dim}the lamp will wait{!}  
 {~}
-{>pick}
+       {>pick}  
 
   {!line}{~─}{!}  
 

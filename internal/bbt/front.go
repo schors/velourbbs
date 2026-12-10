@@ -35,17 +35,15 @@ type frontDoc struct {
 	File    *string  `toml:"file"`
 	Lines   *[]int64 `toml:"lines"`
 	Numbers *bool    `toml:"numbers"`
-	Margin  *[]int64 `toml:"margin"`
 	Data    *struct {
 		From *string            `toml:"from"`
 		Args *map[string]string `toml:"args"`
 	} `toml:"data"`
 	Rows *int64 `toml:"rows"`
 	Pick *struct {
-		Dir    *string  `toml:"dir"`
-		Every  *string  `toml:"every"`
-		Rows   *int64   `toml:"rows"`
-		Margin *[]int64 `toml:"margin"`
+		Dir   *string `toml:"dir"`
+		Every *string `toml:"every"`
+		Rows  *int64  `toml:"rows"`
 	} `toml:"pick"`
 	Fields *map[string]string `toml:"fields"`
 	Select *struct {
@@ -251,8 +249,8 @@ func argPos(args tomlcheck.Place, name string) tomlcheck.Pos {
 	return args.At(name).Value()
 }
 
-// parseFileKeys parses the keys file, lines, numbers and margin (file-view, section 3).
-// It gives nil without file. The loader checks margin against the width limits.
+// parseFileKeys parses the keys file, lines and numbers (file-view, section 3).
+// It gives nil without file.
 // root is the root table of the front matter.
 func parseFileKeys(doc *frontDoc, root tomlcheck.Place, errorf errorFunc) *screen.FileSpec {
 	if doc.File == nil {
@@ -261,9 +259,6 @@ func parseFileKeys(doc *frontDoc, root tomlcheck.Place, errorf errorFunc) *scree
 		}
 		if doc.Numbers != nil {
 			errorf(root.At("numbers").Value(), "numbers: the screen has no file")
-		}
-		if doc.Margin != nil {
-			errorf(root.At("margin").Value(), "margin: the screen has no file")
 		}
 		return nil
 	}
@@ -291,16 +286,6 @@ func parseFileKeys(doc *frontDoc, root tomlcheck.Place, errorf errorFunc) *scree
 	}
 	if doc.Numbers != nil {
 		f.Numbers, f.NumbersKey = *doc.Numbers, true
-	}
-	if p := doc.Margin; p != nil {
-		switch m := *p; {
-		case len(m) != 2:
-			errorf(root.At("margin").Value(), "margin: must be an array of 2 integers")
-		case m[0] < 0 || m[1] < 0:
-			errorf(root.At("margin").Value(), "margin: [%d, %d] has a value less than 0", m[0], m[1])
-		default:
-			f.Left, f.Right = int(m[0]), int(m[1])
-		}
 	}
 	return f
 }
@@ -384,16 +369,6 @@ func parsePick(doc *frontDoc, root tomlcheck.Place, errorf errorFunc) *screen.Pi
 		errorf(at.At("rows").Value(), "pick: rows: %d, must be from %d to %d", *r, minPickRows, maxPickRows)
 	default:
 		p.Rows = int(*r)
-	}
-	if m := doc.Pick.Margin; m != nil {
-		switch {
-		case len(*m) != 2:
-			errorf(at.At("margin").Value(), "pick: margin: must be an array of 2 integers")
-		case (*m)[0] < 0 || (*m)[1] < 0:
-			errorf(at.At("margin").Value(), "pick: margin: [%d, %d] has a value less than 0", (*m)[0], (*m)[1])
-		default:
-			p.Left, p.Right = int((*m)[0]), int((*m)[1])
-		}
 	}
 	return p
 }

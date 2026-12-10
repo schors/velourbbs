@@ -37,9 +37,8 @@ func TestPickErrors(t *testing.T) {
 			"screens/c.bbt": picked(`dir = "daily", every = "day"`, "{>pick}\n"),
 			"screens/d.bbt": picked(`dir = "{arg.d}", every = "often", rows = 0`, "{>pick}\n"),
 			"screens/e.bbt": picked(`dir = "../x", every = "day", rows = 101`, "{>pick}\n"),
-			"screens/f.bbt": picked(daily+`, margin = [1]`, "{>pick}\n"),
-			"screens/g.bbt": picked(daily+`, margin = [-1, 0]`, "{>pick}\n"),
-			"screens/h.bbt": picked(daily+`, margin = [20, 20]`, "{>pick}\n"),
+			"screens/f.bbt": picked(daily+`, margin = [1, 1]`, "{>pick}\n"),
+			"screens/h.bbt": picked(daily, strings.Repeat(" ", 20)+"{>pick}"+strings.Repeat(" ", 20)+"\n"),
 			"screens/i.bbt": picked(daily+`, x = 1`, "{>pick}\n"),
 			"screens/j.bbt": "+++\nfile = \"daily/a.md\"\npick = { " + daily + " }\n[[item]]\nkey = \"Q\"\ndo = \"logoff\"\n+++\n{>file}\n{>pick}\n",
 		}),
@@ -52,9 +51,8 @@ func TestPickErrors(t *testing.T) {
 			`screens/d.bbt:2:51: pick: rows: 0, must be from 1 to 100`,
 			`screens/e.bbt:2:16: pick: dir: invalid content path "../x"`,
 			`screens/e.bbt:2:46: pick: rows: 101, must be from 1 to 100`,
-			`screens/f.bbt:2:59: pick: margin: must be an array of 2 integers`,
-			`screens/g.bbt:2:59: pick: margin: [-1, 0] has a value less than 0`,
-			`screens/h.bbt:2:59: pick: margin: [20, 20]: left + right is not less than the min width 40`,
+			`screens/f.bbt:2:50: unknown key "margin"`,
+			`screens/h.bbt:7:21: {>pick}: the area width is 0 at the min width 40`,
 			`screens/i.bbt:2:50: unknown key "x"`,
 			`screens/j.bbt:3:8: pick: a file screen or a list screen cannot have pick`,
 		},
@@ -64,6 +62,7 @@ func TestPickErrors(t *testing.T) {
 			"screens/a.bbt":          picked(daily, "{>pick}\n"),
 			"screens/b.bbt":          picked(`dir = "empty", every = "day", rows = 2`, "{>pick}\n"),
 			"screens/c.bbt":          picked(`dir = "bad", every = "day", rows = 2`, "{>pick}\n"),
+			"screens/d.bbt":          picked(`dir = "daily", every = "day", rows = 4`, "  {>pick}  \n"),
 			"content/daily/a.md":     "+++\nlink = \"nope.md\"\n+++\nText a.\n",
 			"content/daily/b.md":     "+++\nlink = \"x y\"\n+++\nText b.\n",
 			"content/daily/c.md":     strings.Repeat("Word ", 30) + "\n",
@@ -77,10 +76,14 @@ func TestPickErrors(t *testing.T) {
 			`content/broken.md:1:1: front matter: no end line "+++"`,
 			`screens/a.bbt:2:8: pick: text "daily/a.md": link: content file "nope.md" does not exist`,
 			`screens/a.bbt:2:8: pick: text "daily/b.md": link: invalid content path "x y"`,
-			`screens/a.bbt:2:8: pick: text "daily/c.md" gives more than 2 rows at width 40`,
+			`screens/a.bbt:2:8: pick: text "daily/c.md" gives more than 2 rows at the area width 40`,
 			`screens/a.bbt:2:8: pick: text "daily/e.md": link: invalid content path ""`,
 			`screens/b.bbt:2:8: pick: dir: directory "empty" has no texts`,
 			`screens/c.bbt:2:8: pick: text "bad/a.md": link: content file "broken.md" has errors`,
+			`screens/d.bbt:2:8: pick: text "daily/a.md": link: content file "nope.md" does not exist`,
+			`screens/d.bbt:2:8: pick: text "daily/b.md": link: invalid content path "x y"`,
+			`screens/d.bbt:2:8: pick: text "daily/c.md" gives more than 4 rows at the area width 36`,
+			`screens/d.bbt:2:8: pick: text "daily/e.md": link: invalid content path ""`,
 		},
 	}, {
 		name: "area and fields",
@@ -116,9 +119,9 @@ func TestPickErrors(t *testing.T) {
 // to the file screen of the item, so it loads the file of each link.
 func TestPickModel(t *testing.T) {
 	screens, msgs := loadFS(map[string]string{
-		"screens/a.bbt": "+++\npick = { dir = \"daily\", every = \"show\", rows = 3, margin = [2, 1] }\n" +
+		"screens/a.bbt": "+++\npick = { dir = \"daily\", every = \"show\", rows = 3 }\n" +
 			"[[item]]\nkey = \"R\"\ndo = \"gosub read\"\nargs = { file = \"{pick.link}\", title = \"{pick.title}\" }\n+++\n" +
-			"{#if item.R}{pick.title}{/if}\n{>pick}\n",
+			"{#if item.R}{pick.title}{/if}\n{!title}║{!} {>pick} ║\n",
 		"screens/read.bbt":      "+++\nfile = \"{arg.file}\"\n[[item]]\nkey = \"ESC\"\ndo = \"back\"\n+++\n{arg.title}\n{>file}\n",
 		"content/daily/2-b.md":  "+++\nlink = \"art/b.md\"\n+++\n# Title B\nText b.\n",
 		"content/daily/10-c.md": "Text c.\n",
@@ -136,7 +139,7 @@ func TestPickModel(t *testing.T) {
 	if want := []string{"daily/1-a.txt", "daily/2-b.md", "daily/10-c.md"}; !slices.Equal(paths, want) {
 		t.Errorf("texts %q, want %q", paths, want)
 	}
-	if p.Every != screen.EveryShow || p.Rows != 3 || p.Left != 2 || p.Right != 1 {
+	if p.Every != screen.EveryShow || p.Rows != 3 || p.Parts != 4 {
 		t.Errorf("pick %+v", p)
 	}
 	f := screens["read"].FileScreen

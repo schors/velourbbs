@@ -1,6 +1,5 @@
 +++
 file = "{arg.file}"
-margin = [7, 2]
 [[item]]
 key = "SPACE"
 do = "page next"
@@ -17,7 +16,7 @@ do = "back"
        {!title}{file.title}{!}
        {!dim}{#if meta.author != ""}{meta.author}  ∙  {/if}{file.minutes} min{!}
 
-{>file}
+       {>file}  
 
   {!line}{~─} {!dim}{file.page}/{file.pages}{!line} {~─}{!}  
 

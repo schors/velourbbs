@@ -471,7 +471,7 @@ func newFileView(s *screen.Screen, term screen.Term, args map[string]string, the
 	f := s.FileScreen
 	c := f.Content(args)
 	v := &fileView{s: s, term: term, args: args, theme: theme, sv: sv}
-	v.layout = screen.ContentLayout(f, c, s.RenderWidth(term.Cols), theme)
+	v.layout = screen.ContentLayout(f, c, s.RenderWidth(term.Cols)-f.Parts, theme)
 	v.values = screen.FileValues{
 		Content: c, Page: 1, Pages: 1, Minutes: c.Minutes(f.First, f.Last), Section: screen.FirstSection(v.layout),
 	}
@@ -488,7 +488,7 @@ func (v *fileView) count() int { return len(v.pages) }
 // the width of the layout does not depend on the theme.
 func (v *fileView) setTheme(theme map[string]screen.Style) {
 	v.theme = theme
-	v.layout = screen.ContentLayout(v.s.FileScreen, v.values.Content, v.s.RenderWidth(v.term.Cols), theme)
+	v.layout = screen.ContentLayout(v.s.FileScreen, v.values.Content, v.s.RenderWidth(v.term.Cols)-v.s.FileScreen.Parts, theme)
 }
 
 // page renders the page n, 1-based, with the fields of this page, and gives its enabled items

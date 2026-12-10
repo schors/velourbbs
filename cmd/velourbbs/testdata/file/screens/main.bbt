@@ -26,7 +26,7 @@ key = "D"
 do = "theme dark"
 [[item]]
 key = "M"
-do = "goto margin"
+do = "goto window"
 [[item]]
 key = "G"
 do = "logoff"

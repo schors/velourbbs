@@ -56,20 +56,16 @@ func FrameRows(s *Screen, env *Env, theme map[string]Style) int {
 // RenderFile renders the page n of the file screen s (file-view, section 3.2): the rows above
 // the file area, the rows of file and the rows below. The page is cut at term.rows.
 // It starts at the terminal row 1. A row of file has at most A cells, the area width
-// of file-view, section 3.1; a nil row is empty. The margin cells are spaces in normal.
+// of bbt-format, section 6.7; a nil row is empty. Each row has the parts of the area line.
 func RenderFile(s *Screen, env *Env, theme map[string]Style, file []Row, n int) Page {
 	r := renderFrame(s, env, theme)
 	r.noteWidths()
 	split := min(r.split, len(r.rows))
 	rows := make([]Row, 0, len(r.rows)+len(file))
 	rows = append(rows, r.rows[:split]...)
-	left := make([]Cell, s.FileScreen.Left)
-	for i := range left {
-		left[i] = Cell{Grapheme: " ", Style: r.normal}
-	}
 	widest := 0
 	for _, cells := range file {
-		cells = append(left[:len(left):len(left)], cells...)
+		cells = r.areaRow(cells, r.w-s.FileScreen.Parts)
 		widest = max(widest, ink(cells))
 		rows = append(rows, r.row(cells))
 	}
@@ -271,6 +267,10 @@ type renderer struct {
 	frame bool
 	split int // the rows before the file area
 
+	// The cells of the left and the right part of the area line in progress
+	// or of the file area (bbt-format, section 6.7).
+	left, right []Cell
+
 	// The list of a list screen and the page size P (list-view, section 7).
 	list     []ListRow
 	pageSize int
@@ -340,8 +340,9 @@ func (r *renderer) walk(segs []Seg, cur Style) Style {
 			r.art(seg) // the art does not change the style of the text (section 7.3)
 		case FileArea:
 			r.split, r.filePos = r.count, seg.Pos
+			cur = r.areaParts(seg.AreaLine, cur)
 		case PickArea:
-			r.pick(seg)
+			cur = r.pick(seg, cur)
 		case ListLine:
 			r.listLine(seg, cur)
 		case LineEnd:
@@ -678,32 +679,72 @@ func (r *renderer) art(a ArtInsert) {
 	}
 }
 
-// pick adds the rows of the pick area a: the layout of the shown text at W without the margin,
-// cut or filled with empty rows up to rows (text-pick, section 5). The margin cells are spaces
-// in normal. Without a shown text, the rows are empty.
-func (r *renderer) pick(a PickArea) {
+// pick adds the rows of the area line of the pick area a with the style cur and gives the style after it:
+// the layout of the shown text at the area width, cut or filled with empty rows up to rows
+// (text-pick, section 5). Without a shown text, the area rows are empty.
+func (r *renderer) pick(a PickArea, cur Style) Style {
 	p := a.Pick
+	cur = r.areaParts(a.AreaLine, cur)
 	if r.counting != nil {
 		r.countRows(p.Rows)
-		return
+		return cur
 	}
-	left := make([]Cell, p.Left)
-	for i := range left {
-		left[i] = Cell{Grapheme: " ", Style: r.normal}
-	}
+	aw := r.w - p.Parts
 	n := 0
+	add := func(area []Cell) {
+		cells := r.areaRow(area, aw)
+		if k := ink(cells); r.layout != nil && k > r.area {
+			r.cuts = append(r.cuts, wideNote{a.Pos, wideRow{r.count, k}})
+		}
+		r.addRow(cells)
+		n++
+	}
 	if c := r.env.Pick; c != nil {
-		for row := range ContentLayout(&FileSpec{Left: p.Left, Right: p.Right}, c, r.w, r.theme)(0) {
-			if n == p.Rows {
+		for row := range ContentLayout(&FileSpec{}, c, aw, r.theme)(0) {
+			if n == p.Rows || r.done {
 				break
 			}
-			r.addRow(append(left[:len(left):len(left)], row.Cells...))
-			n++
+			add(row.Cells)
 		}
 	}
-	for ; n < p.Rows; n++ {
-		r.addRow(nil)
+	for n < p.Rows && !r.done {
+		add(nil)
 	}
+	return cur
+}
+
+// areaParts keeps the cells of the left and the right part of the area line a in r.left and r.right.
+// The left part starts in the style cur, the right part in the style after the left part.
+// It gives the style after the right part (bbt-format, section 6.7).
+func (r *renderer) areaParts(a AreaLine, cur Style) Style {
+	part := func(segs []Seg) []Cell {
+		var cells []Cell
+		for _, seg := range segs {
+			switch seg := seg.(type) {
+			case Text:
+				for _, g := range seg.Graphemes {
+					cells = appendCell(cells, g, cur)
+				}
+			case SetStyle:
+				cur = seg.Apply(cur, r.theme)
+			}
+		}
+		return cells
+	}
+	r.left = part(a.Left)
+	r.right = part(a.Right)
+	return cur
+}
+
+// areaRow gives a row of the area line: the left part, the cells of the area row
+// and spaces in normal up to the area width aw, and the right part (bbt-format, section 6.7).
+func (r *renderer) areaRow(area []Cell, aw int) []Cell {
+	cells := make([]Cell, 0, len(r.left)+max(aw, len(area))+len(r.right))
+	cells = append(append(cells, r.left...), area...)
+	for range aw - len(area) {
+		cells = append(cells, Cell{Grapheme: " ", Style: r.normal})
+	}
+	return append(cells, r.right...)
 }
 
 // artFields gives the cells of the art row n with the values of its fields in env, then with its boxes

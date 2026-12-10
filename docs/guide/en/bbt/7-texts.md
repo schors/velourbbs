@@ -183,14 +183,16 @@ A "file screen" has the key `file` in its front matter.
 ```
 +++
 file = "{arg.file}"
-margin = [7, 2]
 ```
 
-- `{>file}` is the "file area": the place of the text. It is the only text of its line.
+- `{>file}` is the "file area": the place of the text.
   A file screen has exactly one `{>file}`, in its own body: not in a fragment and not in `{#if}`.
-- `margin = [left, right]` gives the empty cells left and right of the file area.
-  `[7, 2]` gives the columns 8–78: the text column of Lamp. Without `margin`, the text starts at column 1.
-  `left + right` must be less than the min width of the screen.
+- The line of `{>file}` is an "area line". Its text before `{>file}` is on the left of each row
+  of the file area, and its text after `{>file}` is on the right.
+  In `reader`, the line has 7 spaces before `{>file}` and 2 spaces after it.
+  So the text has the columns 8–78: the text column of Lamp.
+- The text before and after `{>file}` can have only text and style tokens, for example a frame `║`.
+  The file area gets the other cells of the row. At the min width of the screen, it must have at least one cell.
 - The rows before `{>file}` are the "rows above". The rows after it are the "rows below".
   The file area takes the other rows of the terminal.
   At 24 rows, `reader` has 8 rows above and 5 rows below, so the file area has 11 rows.
@@ -201,7 +203,8 @@ margin = [7, 2]
 - With fewer than 14 rows, the BBS cuts each page at the last row of the terminal.
   With fewer than 13 rows, the key row is not visible.
 
-Full rules: [file-view](../../../specs/file-view.md), sections 3, 3.1 and 3.2.
+Full rules: [file-view](../../../specs/file-view.md), sections 3, 3.1 and 3.2,
+and [bbt-format](../../../specs/bbt-format.md), section 6.7.
 
 ## Page actions
 
@@ -249,7 +252,6 @@ Full rules: [file-view](../../../specs/file-view.md), sections 3.4 and 3.5.
 ```
 +++
 file = "{arg.file}"
-margin = [7, 2]
 [[item]]
 key = "SPACE"
 do = "page next"
@@ -266,7 +268,7 @@ do = "back"
        {!title}{file.title}{!}
        {!dim}{#if meta.author != ""}{meta.author}  ∙  {/if}{file.minutes} min{!}
 
-{>file}
+       {>file}  
 
   {!line}{~─} {!dim}{file.page}/{file.pages}{!line} {~─}{!}  
 
@@ -505,12 +507,11 @@ A screen can show a fixed file or a part of it:
 file = "src/lamp.c"
 lines = [4, 8]
 numbers = true
-margin = [7, 2]
 [[item]]
 key = "ESC"
 do = "back"
 +++
-{>file}
+       {>file}  
 ```
 
 - `lines = [first, last]` shows the lines from `first` to `last`.
@@ -572,7 +573,7 @@ In `screens/main.bbt`, add the key `pick` and the item `M` at the top of the fro
 
 ```
 +++
-pick = { dir = "daily", every = "day", rows = 1, margin = [7, 2] }
+pick = { dir = "daily", every = "day", rows = 1 }
 [[item]]
 key = "M"
 do = "gosub reader"
@@ -585,7 +586,7 @@ Put `{>pick}` in place of the line "The light stays on till morning.", and add `
 
 ```
 {~}
-{>pick}
+       {>pick}  
 
   {!line}{~─}{!}  
 
@@ -597,12 +598,12 @@ Put `{>pick}` in place of the line "The light stays on till morning.", and add `
   With `"hour"`, `"day"` and `"week"`, all users see the same text until the hour, the day
   or the week ends. A week starts on Monday. The clock is in the time zone `[screen] zone`.
   The texts go in a random order. No text comes again before all texts show.
-- `{>pick}` is the place of the text. It is the only text of its line, in the body of the screen:
-  not in a fragment and not in `{#if}`.
+- `{>pick}` is the place of the text, in the body of the screen: not in a fragment and not in `{#if}`.
+  Its line is an area line, as the line of `{>file}`: 7 spaces before `{>pick}` and 2 spaces after it
+  give the text column of Lamp.
 - `rows` is the rows of `{>pick}`: from 1 to 100. A short text gets empty rows after it,
   so the screen does not move. A text that does not fit `rows` at the min width is an error.
   Here each text takes the one row of the old line.
-- `margin` is as `margin` of a file screen.
 - `{pick.link}` in `args` gives the link to the screen of the item.
   The item works only when the text has a link. So `M` shows only with a text that has a link.
 - The field `{pick.title}` gives the title of the text, as `file.title`. `{pick.link}` gives the link.

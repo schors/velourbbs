@@ -1,0 +1,14 @@
++++
+pick = { dir = "daily", every = "day", rows = 3 }
+width = [40, 108]
+align = "center"
+gutter = 6
+[[item]]
+key = "ESC"
+do = "back"
++++
+{!title}{pick.title}{!}
+{!key}╔{~═}╗
+║{!} {>pick} {!key}║
+╚{~═}╝{!}
+End

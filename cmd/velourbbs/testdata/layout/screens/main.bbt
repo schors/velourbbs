@@ -6,6 +6,9 @@ do = "gosub parts"
 key = "2"
 do = "gosub tall"
 [[item]]
+key = "3"
+do = "gosub daily"
+[[item]]
 key = "G"
 do = "logoff"
 +++

@@ -1,6 +1,5 @@
 +++
 file = "{arg.file}"
-margin = [2, 2]
 [[effect]]
 do = "sweep"
 at = [1, 2, 108, 2]
@@ -37,7 +36,7 @@ do = "back"
 
   {!dim}{file.minutes} min skaitymo{!}
 
-{>file}
+  {>file}  
 {>_foot-file}
   {#if item.B}{!hi}B{!} {!ctl}Atgal{!}    {/if}{#if item.SPACE}{!hi}Tarpas{!} {!ctl}Toliau{!}{#else}             {/if}{#if not item.B}           {/if}{~}{!hi}Esc{!} {!ctl}{#if arg.from == "menu"}Į skyrius{#else}Į sąrašą{/if}{!}    {!dim}{clock}{!}  
 

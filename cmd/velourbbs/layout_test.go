@@ -6,21 +6,23 @@ import (
 	"testing/fstest"
 )
 
-// The layout warnings of screen-render, section 3.6, in testdata/layout: each kind, each row of Width,
+// The layout warnings of screen-render, section 3.6, in testdata/layout: each kind, each row of Width
+// (the area line of daily: its right part at the cut),
 // a fragment, the suffix of a line that only the set ru gives, and a repeated size.
 func TestCheckLayout(t *testing.T) {
 	want := `screens/_head.bbt:1:1: warning: screen "main": at 40x10: the row is 43 cells wide, the screen shows 40
 screens/_head.bbt:1:1: warning: screen "main": at 30x10: the row is 43 cells wide, the screen shows 30
-screens/main.bbt:13:1: warning: at 40x10: the line wraps to 2 rows
-screens/main.bbt:13:1: warning: at 30x10: the line wraps to 2 rows
-screens/main.bbt:13:1: warning: at 30x10: the row is 36 cells wide, the screen shows 30
-screens/main.bbt:14:1: warning: at 40x10: the line wraps to 2 rows (language "ru")
-screens/main.bbt:14:1: warning: at 30x10: the line wraps to 2 rows (language "ru")
-screens/main.bbt:14:1: warning: at 30x10: the row is 38 cells wide, the screen shows 30 (language "ru")
-screens/main.bbt:15:1: warning: at 40x10: art "logo.ans" is 50 cells wide, the screen shows 40
-screens/main.bbt:15:1: warning: at 30x10: art "logo.ans" is 50 cells wide, the screen shows 30
-screens/main.bbt:16:1: warning: at 40x10: the row is 54 cells wide, the screen shows 40
-screens/main.bbt:16:1: warning: at 30x10: the row is 54 cells wide, the screen shows 30
+screens/daily.bbt:8:1: warning: at 30x10: the row is 40 cells wide, the screen shows 30
+screens/main.bbt:16:1: warning: at 40x10: the line wraps to 2 rows
+screens/main.bbt:16:1: warning: at 30x10: the line wraps to 2 rows
+screens/main.bbt:16:1: warning: at 30x10: the row is 36 cells wide, the screen shows 30
+screens/main.bbt:17:1: warning: at 40x10: the line wraps to 2 rows (language "ru")
+screens/main.bbt:17:1: warning: at 30x10: the line wraps to 2 rows (language "ru")
+screens/main.bbt:17:1: warning: at 30x10: the row is 38 cells wide, the screen shows 30 (language "ru")
+screens/main.bbt:18:1: warning: at 40x10: art "logo.ans" is 50 cells wide, the screen shows 40
+screens/main.bbt:18:1: warning: at 30x10: art "logo.ans" is 50 cells wide, the screen shows 30
+screens/main.bbt:19:1: warning: at 40x10: the row is 54 cells wide, the screen shows 40
+screens/main.bbt:19:1: warning: at 30x10: the row is 54 cells wide, the screen shows 30
 screens/parts.bbt:1:1: warning: at 40x10: 12 rows, the rows after 10 are cut
 screens/parts.bbt:1:1: warning: at 30x10: 12 rows, the rows after 10 are cut
 screens/parts.bbt:10:1: warning: at 40x10: the row is 54 cells wide, the screen shows 40

@@ -114,9 +114,6 @@ func (l *loader) screen(u *unit) {
 		if !u.area {
 			l.errorf(u, u.keyPos("file"), false, "file: the body has no {>file}")
 		}
-		if err := f.CheckMargin(u.s.Width.Min); err != nil {
-			l.errorf(u, u.keyPos("margin"), false, "%v", err)
-		}
 		u.addArgs(f.Arg)
 		if f.Path != "" {
 			l.literalFile(u, f)
@@ -137,13 +134,8 @@ func (l *loader) screen(u *unit) {
 		if !u.pick {
 			l.errorf(u, u.keyPos("pick"), false, "pick: the body has no {>pick}")
 		}
-		margin := screen.FileSpec{Left: p.Left, Right: p.Right}
-		err := margin.CheckMargin(u.s.Width.Min)
-		if err != nil {
-			l.errorf(u, filePos(u.f.name, u.s.Front.At("pick", "margin").Value()), false, "pick: %v", err)
-		}
 		if p.Dir != "" {
-			l.pickTexts(u, p, err == nil)
+			l.pickTexts(u, p, u.s.Width.Min-p.Parts >= 1)
 		}
 	}
 	l.checkEffects(u)
@@ -167,9 +159,19 @@ func (l *loader) screen(u *unit) {
 	u.done = !u.f.skip
 }
 
+// areaLine gives the parts of the area line of the area token at pos and checks
+// the area width at the min width (bbt-format, section 6.7).
+func (l *loader) areaLine(u *unit, pos screen.Pos, token string, a areaLine) screen.AreaLine {
+	line := screen.AreaLine{Left: l.resolve(u, a.left, false), Right: l.resolve(u, a.right, false)}
+	if w := u.s.Width.Min; w-line.PartsWidth() < 1 {
+		l.errorf(u, pos, false, "%s: the area width is %d at the min width %d", token, w-line.PartsWidth(), w)
+	}
+	return line
+}
+
 // pickTexts reads the texts of the pick p of the screen u, the content file of each link,
-// and checks the rows of each text at the min width when fit is true: the margin leaves
-// an area width (text-pick, sections 4 and 5). An error has the position of the key pick.
+// and checks the rows of each text at the area width of the min width when fit is true:
+// the area width is at least 1 (text-pick, sections 4 and 5). An error has the position of the key pick.
 func (l *loader) pickTexts(u *unit, p *screen.PickSpec, fit bool) {
 	at := u.keyPos("pick")
 	files, _ := provider.Lookup("files")
@@ -187,8 +189,8 @@ func (l *loader) pickTexts(u *unit, p *screen.PickSpec, fit bool) {
 	for _, row := range rows {
 		path := row["path"].(string)
 		c, _ := l.content(path) // files.Rows loaded it without an error
-		if fit && pickRows(c, p, u.s.Width.Min) > p.Rows {
-			l.errorf(u, at, false, "pick: text %q gives more than %d rows at width %d", path, p.Rows, u.s.Width.Min)
+		if a := u.s.Width.Min - p.Parts; fit && pickRows(c, p, a) > p.Rows {
+			l.errorf(u, at, false, "pick: text %q gives more than %d rows at the area width %d", path, p.Rows, a)
 		}
 		if link, ok := c.Meta["link"]; ok {
 			err := content.CheckPath(link)
@@ -208,10 +210,10 @@ func (l *loader) pickTexts(u *unit, p *screen.PickSpec, fit bool) {
 }
 
 // pickRows counts the rows of the layout of the content c in the pick area of p
-// at the render width w, up to the key rows + 1.
-func pickRows(c *screen.Content, p *screen.PickSpec, w int) int {
+// at the area width a, up to the key rows + 1.
+func pickRows(c *screen.Content, p *screen.PickSpec, a int) int {
 	n := 0
-	for range screen.ContentLayout(&screen.FileSpec{Left: p.Left, Right: p.Right}, c, w, nil)(0) {
+	for range screen.ContentLayout(&screen.FileSpec{}, c, a, nil)(0) {
 		if n++; n > p.Rows {
 			break
 		}
@@ -346,7 +348,9 @@ func (l *loader) resolve(u *unit, nodes []node, top bool) []screen.Seg {
 				continue
 			}
 			u.area = true
-			segs = append(segs, screen.FileArea{Pos: n.pos})
+			line := l.areaLine(u, n.pos, "{>file}", n.areaLine)
+			u.s.FileScreen.Parts = line.PartsWidth()
+			segs = append(segs, screen.FileArea{Pos: n.pos, AreaLine: line})
 		case pickArea:
 			u.at = n.pos
 			l.add(u, 1)
@@ -355,7 +359,9 @@ func (l *loader) resolve(u *unit, nodes []node, top bool) []screen.Seg {
 				continue
 			}
 			u.pick = true
-			segs = append(segs, screen.PickArea{Pick: u.s.Pick, Pos: n.pos})
+			line := l.areaLine(u, n.pos, "{>pick}", n.areaLine)
+			u.s.Pick.Parts = line.PartsWidth()
+			segs = append(segs, screen.PickArea{Pick: u.s.Pick, Pos: n.pos, AreaLine: line})
 		case lineEnd:
 			if top {
 				u.at = n.pos

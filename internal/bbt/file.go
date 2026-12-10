@@ -1,6 +1,7 @@
 package bbt
 
 import (
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -29,14 +30,22 @@ type field struct {
 	f   screen.Field
 }
 
-// fileArea is the file area {>file} of a file screen (file-view, section 3.1).
+// fileArea is the file area {>file} of a file screen (file-view, section 3.1) and its area line.
 type fileArea struct {
 	pos screen.Pos
+	areaLine
 }
 
-// pickArea is the pick area {>pick} of a screen with pick (text-pick, section 5).
+// pickArea is the pick area {>pick} of a screen with pick (text-pick, section 5) and its area line.
 type pickArea struct {
 	pos screen.Pos
+	areaLine
+}
+
+// areaLine is the left and the right part of an area line (section 6.7):
+// screen.Text and screen.SetStyle nodes.
+type areaLine struct {
+	left, right []node
 }
 
 // eachNode is a list line {#each}...{/each} and its row text (list-view, section 5).
@@ -218,6 +227,10 @@ func (s *scanner) line(row int, line string) {
 		return
 	}
 	ps := s.pieces(row, line)
+	if i := slices.IndexFunc(ps, isAreaToken); i >= 0 {
+		s.areaLine(row, ps, i)
+		return
+	}
 	if len(ps) == 1 && ps[0].token && ps[0].text[0] == '>' {
 		if n := s.insert(screen.Pos{File: s.d.File, Line: row, Col: ps[0].col}, ps[0].text); n != nil {
 			s.add(n)
@@ -248,6 +261,92 @@ func (s *scanner) listLine(row int, ps []piece) {
 	}
 	s.each = nil
 	s.add(n)
+}
+
+// isAreaToken reports whether p is an area token {>file} or {>pick} (section 6.7).
+func isAreaToken(p piece) bool {
+	return p.token && (p.text == ">file" || p.text == ">pick")
+}
+
+// areaLine reads an area line: ps[i] is its first area token (section 6.7).
+// A part has only text runs and style tokens. Each other token of a part is an error
+// at the position of the area token; the part skips it.
+func (s *scanner) areaLine(row int, ps []piece, i int) {
+	pos := screen.Pos{File: s.d.File, Line: row, Col: ps[i].col}
+	token := "{" + ps[i].text + "}"
+	var parts [2][]node
+	for k, part := range [2][]piece{ps[:i], ps[i+1:]} {
+		var text []screen.Grapheme
+		flush := func() {
+			if len(text) > 0 {
+				parts[k] = append(parts[k], screen.Text{Graphemes: text})
+				text = nil
+			}
+		}
+		for _, p := range part {
+			if !p.token {
+				text = s.graphemes(row, p.col, p.text, text)
+				continue
+			}
+			flush()
+			s.graphemes(row, p.col+1, p.text, nil)
+			at := screen.Pos{File: s.d.File, Line: row, Col: p.col}
+			if p.text[0] == '!' {
+				if st, ok := s.styleNode(at, p.text[1:]); ok {
+					parts[k] = append(parts[k], st)
+				}
+				continue
+			}
+			if kind := s.partToken(row, p); kind != "" {
+				s.d.Errorf(pos.Line, pos.Col, "%s: %s %q in the area line", token, kind, "{"+p.text+"}")
+			}
+		}
+		flush()
+	}
+	var n node
+	if ps[i].text == ">file" {
+		n = s.fileArea(pos)
+	} else {
+		n = s.pickArea(pos)
+	}
+	switch n := n.(type) {
+	case fileArea:
+		n.areaLine = areaLine{parts[0], parts[1]}
+		s.add(n)
+	case pickArea:
+		n.areaLine = areaLine{parts[0], parts[1]}
+		s.add(n)
+	}
+}
+
+// partToken gives the kind of the token p in a part of an area line for its error:
+// each token other than a style token is an error (section 6.7).
+// It gives "" when p has an error of its own: the scanner reported it.
+func (s *scanner) partToken(row int, p piece) string {
+	switch c := p.text; {
+	case isAreaToken(p):
+		return "a second area token"
+	case c[0] == '>':
+		name := c[1:]
+		if base, ok := strings.CutSuffix(name, ".ans"); ok && screen.IsName(base) {
+			return "an art insert"
+		}
+		if rest, ok := strings.CutPrefix(name, "_"); ok && screen.IsName(rest) {
+			return "an include"
+		}
+		s.d.Errorf(row, p.col, "invalid include %q", "{"+c+"}")
+	case c[0] == '#' || c[0] == '/':
+		return "a block token"
+	case c[0] == '~':
+		return "a stretch token"
+	case c[0] == '@':
+		s.d.Errorf(row, p.col, "marks are not supported")
+	case strings.IndexByte(asciiPunct, c[0]) >= 0:
+		s.d.Errorf(row, p.col, "unknown token %q", "{"+c+"}")
+	default:
+		return "a field"
+	}
+	return ""
 }
 
 // tokens adds the nodes of the text runs and the tokens ps of the line row.
@@ -353,26 +452,34 @@ func (s *scanner) block(pos screen.Pos, c string) bool {
 
 // style handles a style token with the text after "!" (section 7.3).
 func (s *scanner) style(pos screen.Pos, text string) {
+	if n, ok := s.styleNode(pos, text); ok {
+		s.add(n)
+	}
+}
+
+// styleNode gives the node of a style token with the text after "!" (section 7.3),
+// and false after an error.
+func (s *scanner) styleNode(pos screen.Pos, text string) (screen.SetStyle, bool) {
 	switch {
 	case text == "":
-		s.add(screen.SetStyle{Name: "normal"})
+		return screen.SetStyle{Name: "normal"}, true
 	case screen.IsIdent(text):
 		if _, ok := s.theme[text]; !ok {
 			s.d.Errorf(pos.Line, pos.Col, "unknown style %q", text)
-			return
+			return screen.SetStyle{}, false
 		}
-		s.add(screen.SetStyle{Name: text})
-	default:
-		spec, err := screen.ParseStyle(text)
-		switch {
-		case err != nil:
-			s.d.Errorf(pos.Line, pos.Col, "invalid style %q: %v", text, err)
-		case spec.Attr != 0:
-			s.d.Errorf(pos.Line, pos.Col, "style token %q has attributes", "{!"+text+"}")
-		default:
-			s.add(screen.SetStyle{Spec: spec})
-		}
+		return screen.SetStyle{Name: text}, true
 	}
+	spec, err := screen.ParseStyle(text)
+	switch {
+	case err != nil:
+		s.d.Errorf(pos.Line, pos.Col, "invalid style %q: %v", text, err)
+	case spec.Attr != 0:
+		s.d.Errorf(pos.Line, pos.Col, "style token %q has attributes", "{!"+text+"}")
+	default:
+		return screen.SetStyle{Spec: spec}, true
+	}
+	return screen.SetStyle{}, false
 }
 
 // stretch handles a stretch token with the text after "~" (section 6.6).
@@ -468,7 +575,7 @@ func (s *scanner) fileArea(pos screen.Pos) node {
 		s.d.Errorf(pos.Line, pos.Col, "second {>file}")
 	default:
 		s.area = true
-		return fileArea{pos}
+		return fileArea{pos: pos}
 	}
 	return nil
 }
@@ -485,7 +592,7 @@ func (s *scanner) pickArea(pos screen.Pos) node {
 		s.d.Errorf(pos.Line, pos.Col, "second {>pick}")
 	default:
 		s.pick = true
-		return pickArea{pos}
+		return pickArea{pos: pos}
 	}
 	return nil
 }

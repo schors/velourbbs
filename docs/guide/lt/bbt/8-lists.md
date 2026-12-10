@@ -237,7 +237,7 @@ Pašalink vieną tuščią eilutę virš `A` eilutės. Tarpo eilutė duoda viena
 `examples/lamp/lt/screens/main.bbt`:
 ```
 +++
-pick = { dir = "daily", every = "day", rows = 1, margin = [7, 2] }
+pick = { dir = "daily", every = "day", rows = 1 }
 [[item]]
 key = "M"
 do = "gosub reader"
@@ -272,7 +272,7 @@ do = "logoff"
 
          {!key}G{!}   Iki pasimatymo {!line}{~.}{!} {!dim}lempa palauks{!}  
 {~}
-{>pick}
+       {>pick}  
 
   {!line}{~─}{!}  
 
