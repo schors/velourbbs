@@ -191,8 +191,11 @@ file = "{arg.file}"
   failo srities eilutėje, o jos tekstas po `{>file}` yra dešinėje.
   `reader` ekrane šioje eilutėje yra 7 tarpai prieš `{>file}` ir 2 tarpai po jo.
   Todėl tekstas užima 8–78 stulpelius: „Lempos“ teksto stulpelį.
-- Tekste prieš `{>file}` ir po jo gali būti tik tekstas ir stiliaus žymės, pavyzdžiui, rėmelis `║`.
-  Failo sritis gauna likusius eilutės langelius. Esant mažiausiam ekrano pločiui, ji turi turėti bent vieną langelį.
+- Tekste prieš `{>file}` ir po jo gali būti tik tekstas, stiliaus žymės ir `{#if}`, pavyzdžiui, rėmelis `║`.
+  Toks `{#if}` baigiasi savo `{>file}` pusėje, o jo sąlyga naudoja tik `term.cols`.
+  Taip rėmelis gali pasislinkti plačiame terminale:
+  `{#if term.cols >= 132}      {/if}     ║  {>file}  ║`.
+- Failo sritis gauna likusius eilutės langelius. Esant bet kuriam terminalo pločiui, ji turi turėti bent vieną langelį.
 - Eilutės prieš `{>file}` yra „viršutinės eilutės“. Eilutės po jo yra „apatinės eilutės“.
   Failo sritis užima likusias terminalo eilutes.
   Esant 24 eilutėms, `reader` turi 8 viršutines ir 5 apatines eilutes, todėl failo sritis turi 11 eilučių.
@@ -602,7 +605,7 @@ key = "A"
   Jo eilutė yra srities eilutė, kaip `{>file}` eilutė: 7 tarpai prieš `{>pick}` ir 2 tarpai po jo
   duoda „Lempos“ teksto stulpelį.
 - `rows` yra `{>pick}` eilučių skaičius: nuo 1 iki 100. Po trumpo teksto eina tuščios eilutės,
-  todėl ekranas nejuda. Tekstas, kuris netelpa į `rows` esant mažiausiam pločiui, yra klaida.
+  todėl ekranas nejuda. Tekstas, kuris netelpa į `rows` siauriausioje pick srityje, yra klaida.
   Čia kiekvienas tekstas užima vieną eilutę, kaip ir senoji eilutė.
 - `{pick.link}` lauke `args` perduoda nuorodą punkto ekranui.
   Punktas veikia tik tada, kai tekstas turi nuorodą. Todėl `M` matoma tik su tekstu, kuris turi nuorodą.

@@ -3,6 +3,7 @@ package screen
 import (
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -129,9 +130,8 @@ type FileSpec struct {
 	First, Last int
 	Numbers     bool
 	NumbersKey  bool // the key numbers is set
-	// Parts is the cells of the left and the right part of the area line of {>file}
-	// (bbt-format, section 6.7).
-	Parts int
+	// Parts is the left and the right part of the area line of {>file} (bbt-format, section 6.7).
+	Parts AreaLine
 	// Contents holds each content file that the screen can show, by its path (file-view, section 3.1).
 	Contents map[string]*Content
 }
@@ -376,22 +376,49 @@ type FileArea struct {
 }
 
 // AreaLine is the left and the right part of an area line (bbt-format, section 6.7):
-// Text and SetStyle segments.
+// Text, SetStyle and If segments. The condition of an If uses only term.cols.
 type AreaLine struct {
 	Left, Right []Seg
 }
 
-// PartsWidth gives the cells of the left and the right part.
-func (a AreaLine) PartsWidth() int {
-	n := 0
-	for _, seg := range slices.Concat(a.Left, a.Right) {
-		if t, ok := seg.(Text); ok {
-			for _, g := range t.Graphemes {
-				n += g.Width
+// Width gives the cells of the left and the right part at cols columns.
+func (a AreaLine) Width(cols int) int {
+	env := &Env{Term: Term{Cols: cols}}
+	var width func(segs []Seg) int
+	width = func(segs []Seg) int {
+		n := 0
+		for _, seg := range segs {
+			switch seg := seg.(type) {
+			case Text:
+				for _, g := range seg.Graphemes {
+					n += g.Width
+				}
+			case If:
+				if seg.Cond.Eval(env) {
+					n += width(seg.Then)
+				} else {
+					n += width(seg.Else)
+				}
 			}
 		}
+		return n
 	}
-	return n
+	return width(a.Left) + width(a.Right)
+}
+
+// AreaWidth gives the area width A of the area line a at cols columns (bbt-format, section 6.7).
+func (l Layout) AreaWidth(a AreaLine, cols int) int { return l.RenderWidth(cols) - a.Width(cols) }
+
+// NarrowestArea gives the least area width A of the area line a for each term.cols
+// and the render width W at the first term.cols with it (bbt-format, section 6.7).
+func (l Layout) NarrowestArea(a AreaLine) (aw, w int) {
+	aw = math.MaxInt
+	for cols := MinCols; cols <= MaxCols; cols++ {
+		if n := l.AreaWidth(a, cols); n < aw {
+			aw, w = n, l.RenderWidth(cols)
+		}
+	}
+	return aw, w
 }
 
 // ListLine is a list line {#each}...{/each} (list-view, section 5). Row is the row text.

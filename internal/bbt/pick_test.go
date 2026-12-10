@@ -52,7 +52,7 @@ func TestPickErrors(t *testing.T) {
 			`screens/e.bbt:2:16: pick: dir: invalid content path "../x"`,
 			`screens/e.bbt:2:46: pick: rows: 101, must be from 1 to 100`,
 			`screens/f.bbt:2:50: unknown key "margin"`,
-			`screens/h.bbt:7:21: {>pick}: the area width is 0 at the min width 40`,
+			`screens/h.bbt:7:21: {>pick}: the area width is 0 at the width 40`,
 			`screens/i.bbt:2:50: unknown key "x"`,
 			`screens/j.bbt:3:8: pick: a file screen or a list screen cannot have pick`,
 		},
@@ -84,6 +84,18 @@ func TestPickErrors(t *testing.T) {
 			`screens/d.bbt:2:8: pick: text "daily/b.md": link: invalid content path "x y"`,
 			`screens/d.bbt:2:8: pick: text "daily/c.md" gives more than 4 rows at the area width 36`,
 			`screens/d.bbt:2:8: pick: text "daily/e.md": link: invalid content path ""`,
+		},
+	}, {
+		// The parts have 50 cells from 80 columns: the narrowest area width is 30 at the width 80.
+		// At the min width 40, the area width is 40, and the text gives 4 rows.
+		name: "conditional parts",
+		files: map[string]string{
+			"screens/a.bbt": picked(`dir = "long", every = "day", rows = 4`,
+				"{#if term.cols >= 80}"+strings.Repeat(" ", 50)+"{/if}{>pick}\n"),
+			"content/long/c.md": strings.Repeat("Word ", 30) + "\n",
+		},
+		want: []string{
+			`screens/a.bbt:2:8: pick: text "long/c.md" gives more than 4 rows at the area width 30`,
 		},
 	}, {
 		name: "area and fields",
@@ -141,7 +153,7 @@ func TestPickModel(t *testing.T) {
 	if want := []string{"daily/1-a.txt", "daily/2-b.md", "daily/10-c.md"}; !slices.Equal(paths, want) {
 		t.Errorf("texts %q, want %q", paths, want)
 	}
-	if p.Every != screen.EveryShow || p.Rows != 3 || p.Parts != 4 {
+	if p.Every != screen.EveryShow || p.Rows != 3 || p.Parts.Width(80) != 4 {
 		t.Errorf("pick %+v", p)
 	}
 	f := screens["read"].FileScreen

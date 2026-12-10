@@ -345,11 +345,17 @@ or the `rows` rows of a pick area. The source line of an area token is an "area 
 
 - The text of the area line before the area token is the "left part".
   The text after it is the "right part". A part can be empty.
-- A part has only text and style tokens. A field, a block token, a stretch token,
+- A part has only text, style tokens and blocks. A field, a stretch token,
   an include, an art insert and a second area token in an area line are errors.
+- A block of a part opens and closes in the part. Its condition uses only `term.cols`.
+  So the parts depend only on the terminal width.
+- The host evaluates the blocks of the parts once for the line.
+  So each row of the area has the same parts.
 - The "area width" A is W minus the cells of the left part and of the right part.
   The spaces at the start and at the end of the source line count.
-- A must be at least 1 at W = `min` of the width limits (section 6.1). Else it is an error.
+- The "narrowest area width" is the least A for each `term.cols` (section 4.1).
+  It must be at least 1. Else it is an error. Without blocks in the parts,
+  it is A at W = `min` of the width limits (section 6.1).
 - The area line gives one row for each row of the area: the left part, the A cells
   of the area row and the right part. The parts do not wrap.
 - The cells of an area row after its text are spaces in `normal`.
@@ -360,7 +366,8 @@ or the `rows` rows of a pick area. The source line of an area token is an "area 
   After the area line, the style is the style at the end of the right part.
 - An error of an area line has the position of the area token
   ([screen-render](screen-render.md), section 3.1). Example:
-  `screens/menu.bbt:47:3: {>pick}: the area width is 0 at the min width 68`.
+  `screens/menu.bbt:47:3: {>pick}: the area width is 0 at the width 68`.
+  The width in this error is W at the first `term.cols` with the narrowest area width.
 
 Example: a window with side borders, on the screen of the example of section 6.1.
 
@@ -374,6 +381,18 @@ Example: a window with side borders, on the screen of the example of section 6.1
 - At 80 columns, W = 68 and A = 62. The borders are at the columns 9 and 74.
 - At 132 columns, W = 108 and A = 102. The borders are at the columns 15 and 120.
 - Each row of the pick area has both borders, also an empty row.
+
+Example: on the same screen, the parts of the window get 6 more cells from 132 columns.
+
+```
+{#if term.cols >= 132}      {/if}     ║  {>pick}  ║     {#if term.cols >= 132}      {/if}
+```
+
+- Below 132 columns, the parts have 8 cells each. At 80 columns, W = 68 and A = 52.
+  The borders are at the columns 12 and 69.
+- From 132 columns, the parts have 14 cells each. At 132 columns, W = 108 and A = 80.
+  The borders are at the columns 24 and 109.
+- The narrowest area width is 52, at W = 68.
 
 ## 7. Colours and styles
 

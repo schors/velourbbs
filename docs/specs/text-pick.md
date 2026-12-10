@@ -86,8 +86,8 @@ Telnet is older than you. Why does a BBS still use it? **Read more.**
   [file-view](file-view.md), section 5, a plain text or a source by [file-view](file-view.md), section 6.
 - The pick area gives exactly `rows` rows: the first `rows` rows of the layout,
   then empty rows up to `rows`.
-- A text that gives more than `rows` rows at the area width of W = `min` of the width limits
-  ([bbt-format](bbt-format.md), section 6.1) is an error.
+- A text that gives more than `rows` rows at the narrowest area width
+  ([bbt-format](bbt-format.md), section 6.7) is an error.
 
 ## 6. Choice
 
@@ -137,7 +137,7 @@ of a frame ([menu-nav](menu-nav.md), section 5), also after `back`, `top`, `them
 - a missing directory, an entry that is not a directory, and a directory without texts;
 - an error of a text, a `link` that is not a `<path>`, and an error of the file of a link.
   A text with an error of its link gives no value of `{pick.link}`;
-- a text that gives more than `rows` rows at the area width of the min width;
+- a text that gives more than `rows` rows at the narrowest area width;
 - a screen with `pick` without `{>pick}`, and each error of `{>pick}` and of its area line of section 5;
 - a `pick.*` field or a `{pick.<field>}` value in a screen without `pick`.
 
@@ -149,7 +149,7 @@ screens/main.bbt:2:8: pick: text "daily/telnet.md": link: content file "articles
 screens/main.bbt:2:8: pick: text "daily/long.md" gives more than 4 rows at the area width 64
 ```
 
-- The width in the error of the rows is the area width A at W = `min`.
+- The width in the error of the rows is the narrowest area width.
 
 ## 10. Code
 

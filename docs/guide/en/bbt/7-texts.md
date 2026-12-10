@@ -191,8 +191,11 @@ file = "{arg.file}"
   of the file area, and its text after `{>file}` is on the right.
   In `reader`, the line has 7 spaces before `{>file}` and 2 spaces after it.
   So the text has the columns 8–78: the text column of Lamp.
-- The text before and after `{>file}` can have only text and style tokens, for example a frame `║`.
-  The file area gets the other cells of the row. At the min width of the screen, it must have at least one cell.
+- The text before and after `{>file}` can have only text, style tokens and `{#if}`, for example a frame `║`.
+  An `{#if}` there ends on its side of `{>file}`, and its condition uses only `term.cols`.
+  So the frame can move on a wide terminal:
+  `{#if term.cols >= 132}      {/if}     ║  {>file}  ║`.
+- The file area gets the other cells of the row. At each terminal width, it must have at least one cell.
 - The rows before `{>file}` are the "rows above". The rows after it are the "rows below".
   The file area takes the other rows of the terminal.
   At 24 rows, `reader` has 8 rows above and 5 rows below, so the file area has 11 rows.
@@ -602,7 +605,7 @@ Put `{>pick}` in place of the line "The light stays on till morning.", and add `
   Its line is an area line, as the line of `{>file}`: 7 spaces before `{>pick}` and 2 spaces after it
   give the text column of Lamp.
 - `rows` is the rows of `{>pick}`: from 1 to 100. A short text gets empty rows after it,
-  so the screen does not move. A text that does not fit `rows` at the min width is an error.
+  so the screen does not move. A text that does not fit `rows` in the narrowest pick area is an error.
   Here each text takes the one row of the old line.
 - `{pick.link}` in `args` gives the link to the screen of the item.
   The item works only when the text has a link. So `M` shows only with a text that has a link.
